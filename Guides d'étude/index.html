@@ -97,7 +97,10 @@
 
     <header>
       <h1>Guides d'étude</h1>
-      <div class="resources" data-folder="" aria-live="polite"><p>Aucun guide publié pour le moment.</p></div>
+      <div class="resources" data-folder="" aria-live="polite"><ul>
+<li><a href="./Guide%20d%C3%A9tude%20-%20Chapitre%207%20Cin%C3%A9matique%20%C3%A0%20deux%20dimensions%20S2S.pdf?v=7e64e8efa2c8f0ccc328ffb64eab33b5a8f2b8dd">Guide détude - Chapitre 7 Cinématique à deux dimensions S2S.pdf</a></li>
+<li><a href="./Guide%20d%C3%A9tude%20-%20Chapitre%208%20Lois%20de%20Newton%20et%20applications%20S2S%20(1).pdf?v=9aa4e5be7546f86512511847395e405c183b6a57">Guide détude - Chapitre 8 Lois de Newton et applications S2S (1).pdf</a></li>
+</ul></div>
     </header>
     <footer>Physique S2S • Année scolaire 2026-2027</footer>
   </main>
@@ -145,7 +148,7 @@
       section.append(list);
     }
   } catch (error) {
-    sections[0].textContent = "La liste des guides est temporairement indisponible.";
+    // Keep the published links available if the live listing fails.
   } finally {
     clearTimeout(timeout);
   }
