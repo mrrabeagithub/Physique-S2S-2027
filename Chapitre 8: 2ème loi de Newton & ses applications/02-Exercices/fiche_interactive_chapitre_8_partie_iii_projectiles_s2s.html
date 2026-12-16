@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fiche Interactive — Chapitre 8, Partie III : Projectiles (S2S)</title>
+
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            primary: '#1B365D',
+            accent: '#2B6CB0',
+            softbg: '#F4F7FA',
+            titlebg: '#F0F6FC',
+            titleborder: '#93C5FD',
+            vecblue: '#1D4ED8',
+            vecred: '#B91C1C',
+            vecgreen: '#15803D',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #F4F7FA;
+      color: #1E293B;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    html.dark body {
+      background-color: #0F172A;
+      color: #E2E8F0;
+    }
+
+    /* Notation mathématique et vecteurs propres (flèche calibrée majuscules / minuscules) */
+    .math { font-family: 'Georgia', 'Times New Roman', serif; font-style: italic; }
+    .math-rm { font-family: 'Inter', system-ui, sans-serif; font-style: normal; }
+    .vec {
+      position: relative;
+      display: inline-block;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-style: italic;
+      padding-top: 0.2em;
+      padding-right: 0.08em;
+      line-height: 1.05;
+    }
+    .vec::before {
+      content: "";
+      position: absolute;
+      top: 0.05em;
+      left: 0.04em;
+      right: 0.14em;
+      height: 1.25px;
+      background-color: currentColor;
+    }
+    .vec::after {
+      content: "";
+      position: absolute;
+      top: calc(0.05em - 2px);
+      right: 0.01em;
+      width: 0;
+      height: 0;
+      border-top: 2.6px solid transparent;
+      border-bottom: 2.6px solid transparent;
+      border-left: 4.5px solid currentColor;
+    }
+    /* Calibrage serré pour les vecteurs en minuscules sans hampe (v, a, g, r) */
+    .vec.lc::before { top: 0.26em; }
+    .vec.lc::after { top: calc(0.26em - 2px); }
+    .vec-rm {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-style: normal;
+      font-weight: 600;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.18em;
+      line-height: 1.1;
+      font-size: 0.88em;
+    }
+    .frac > span:first-child {
+      border-bottom: 1.3px solid currentColor;
+      padding: 0 0.22em 0.1em;
+    }
+    .frac > span:last-child {
+      padding: 0.08em 0.22em 0;
+    }
+
+    /* Styles de feedback doux (Clair & Sombre) */
+    .state-correct {
+      border-color: #16A34A !important;
+      background-color: #F0FDF4 !important;
+      color: #14532D !important;
+    }
+    .state-wrong {
+      border-color: #DC2626 !important;
+      background-color: #FEF2F2 !important;
+      color: #7F1D1D !important;
+    }
+    html.dark .state-correct {
+      border-color: #22C55E !important;
+      background-color: rgba(20, 83, 45, 0.42) !important;
+      color: #DCFCE7 !important;
+    }
+    html.dark .state-wrong {
+      border-color: #EF4444 !important;
+      background-color: rgba(127, 29, 29, 0.42) !important;
+      color: #FEE2E2 !important;
+    }
+
+    /* Canvas responsive */
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Règles d'impression propres (toujours en mode clair économique) */
+    @media print {
+      .no-print { display: none !important; }
+      html, html.dark, body, html.dark body { background: white !important; color: #1E293B !important; }
+      .print-card { break-inside: avoid; box-shadow: none !important; border: 1px solid #CBD5E1 !important; background: white !important; color: #1E293B !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-12">
+
+  <!-- ==================== BARRE DE PROGRESSION COLLANTE ==================== -->
+  <div class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-700 shadow-sm no-print">
+    <div class="max-w-5xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg bg-primary dark:bg-accent text-white text-xs font-bold tracking-wide">
+          S2S · CH. 8 (III)
+        </span>
+        <div class="hidden md:flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+          <a href="#act1" class="px-2 py-1 rounded-md hover:bg-titlebg dark:hover:bg-slate-800 hover:text-primary dark:hover:text-blue-300 transition">1. Cadre</a>
+          <a href="#lab" class="px-2 py-1 rounded-md hover:bg-titlebg dark:hover:bg-slate-800 hover:text-primary dark:hover:text-blue-300 transition">Simulateur</a>
+          <a href="#act2" class="px-2 py-1 rounded-md hover:bg-titlebg dark:hover:bg-slate-800 hover:text-primary dark:hover:text-blue-300 transition">2. Cas part.</a>
+          <a href="#act3" class="px-2 py-1 rounded-md hover:bg-titlebg dark:hover:bg-slate-800 hover:text-primary dark:hover:text-blue-300 transition">3. App. 8</a>
+          <a href="#act4" class="px-2 py-1 rounded-md hover:bg-titlebg dark:hover:bg-slate-800 hover:text-primary dark:hover:text-blue-300 transition">4. Newton</a>
+          <a href="#act5" class="px-2 py-1 rounded-md hover:bg-titlebg dark:hover:bg-slate-800 hover:text-primary dark:hover:text-blue-300 transition">5. Éq. horaires</a>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+        <div class="flex items-center gap-2">
+          <div class="w-20 sm:w-28 h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-accent dark:bg-blue-400 transition-all duration-500 rounded-full" style="width: 0%;"></div>
+          </div>
+          <span id="scoreBadge" class="text-xs sm:text-sm font-bold text-primary dark:text-blue-200 bg-titlebg dark:bg-slate-800 border border-titleborder dark:border-slate-600 px-2.5 py-1 rounded-lg">
+            0 / 20 pts
+          </span>
+        </div>
+        <!-- Bouton bascule Mode Clair / Sombre -->
+        <button id="btnThemeToggle" type="button" aria-label="Basculer entre le mode clair et le mode sombre"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary dark:text-amber-300 bg-softbg dark:bg-slate-800 hover:bg-titlebg dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-600 px-2.5 py-1.5 rounded-lg transition">
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+          <span id="themeLabel" class="hidden sm:inline">Sombre</span>
+        </button>
+        <button id="btnResetAsk" type="button" class="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-vecred dark:hover:text-red-300 bg-slate-100 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/60 px-2.5 py-1.5 rounded-lg transition">
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+    <!-- Bandeau de confirmation sans confirm() -->
+    <div id="resetConfirmBar" class="hidden bg-red-50 dark:bg-red-950/80 border-t border-red-200 dark:border-red-800 px-4 py-2">
+      <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-red-900 dark:text-red-200">
+        <span class="font-medium">Voulez-vous vraiment effacer toutes vos réponses et remettre le score à zéro ?</span>
+        <div class="flex items-center gap-2">
+          <button id="btnResetYes" type="button" class="px-3 py-1 rounded-md bg-vecred text-white font-semibold hover:bg-red-800 transition">Oui, effacer</button>
+          <button id="btnResetNo" type="button" class="px-3 py-1 rounded-md bg-white dark:bg-slate-800 border border-red-300 dark:border-red-700 text-red-800 dark:text-red-200 font-semibold hover:bg-red-100 dark:hover:bg-slate-700 transition">Annuler</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de notification (remplace alert()) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-primary dark:bg-slate-800 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-blue-400/30 dark:border-slate-600 transition-all no-print"></div>
+
+  <!-- ==================== CONTENEUR PRINCIPAL ==================== -->
+  <main class="max-w-5xl mx-auto px-4 pt-6 space-y-7">
+
+    <!-- EN-TÊTE SCOLAIRE S2S -->
+    <header class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-7 print-card">
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b-2 border-primary dark:border-blue-400 pb-4">
+        <div>
+          <p class="text-xs font-bold tracking-wider uppercase text-primary dark:text-blue-300">Physique — Première Scientifique (S2S)</p>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-primary dark:text-white mt-1">
+            Fiche Interactive — Chapitre 8 (Partie III)
+          </h1>
+          <p class="text-sm sm:text-base font-semibold text-accent dark:text-blue-400 mt-0.5">
+            Mouvement d'un projectile dans le champ de pesanteur uniforme
+          </p>
+        </div>
+        <div class="sm:text-right text-xs text-slate-500 dark:text-slate-400 space-y-0.5">
+          <p class="font-bold text-primary dark:text-slate-200">ANNÉE SCOLAIRE 2026–2027</p>
+          <p>D'après les notes de cours (Sections 01 à 08)</p>
+          <p class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-titlebg dark:bg-slate-800 text-primary dark:text-blue-200 font-semibold border border-titleborder dark:border-slate-600">
+            Auto-évaluation guidée · 20 points
+          </p>
+        </div>
+      </div>
+
+      <!-- Identification élève -->
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+        <div class="sm:col-span-2 flex items-center gap-2">
+          <label for="studentName" class="text-xs font-bold text-primary dark:text-slate-200 whitespace-nowrap">Nom et prénom :</label>
+          <input id="studentName" type="text" placeholder="Saisir votre nom complet..."
+            class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-accent bg-softbg/60 dark:bg-slate-800 dark:text-slate-100 placeholder:text-slate-400" />
+        </div>
+        <div class="flex items-center gap-2 justify-start sm:justify-end text-xs text-slate-600 dark:text-slate-300">
+          <span class="font-semibold text-primary dark:text-slate-200">Donnée usuelle :</span>
+          <span class="px-2.5 py-1 rounded-lg bg-titlebg dark:bg-slate-800 border border-titleborder dark:border-slate-600 font-semibold text-primary dark:text-blue-200">
+            <span class="math">g</span> ≈ 10 m/s²
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- ACTIVITÉ 1 : DÉFINITION ET CADRE DE L'ÉTUDE (SECTION 01)            -->
+    <!-- =================================================================== -->
+    <section id="act1" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-6 print-card">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-primary dark:bg-accent text-white text-xs font-bold">01</span>
+          <h2 class="text-lg sm:text-xl font-bold text-primary dark:text-white">Définition et cadre de l'étude</h2>
+        </div>
+        <span id="score-act1" class="text-xs font-bold px-2.5 py-1 rounded-full bg-softbg dark:bg-slate-800 text-primary dark:text-blue-200 border border-slate-200 dark:border-slate-600">
+          0 / 3 pts
+        </span>
+      </div>
+
+      <!-- Mini rappel dépliable -->
+      <details class="mb-4 rounded-xl bg-titlebg/70 dark:bg-slate-800/80 border border-titleborder/80 dark:border-slate-700 px-4 py-2.5 text-sm text-slate-700 dark:text-slate-200">
+        <summary class="cursor-pointer font-semibold text-primary dark:text-blue-300 select-none">
+          Afficher le rappel de cours (Section 01)
+        </summary>
+        <ul class="list-disc pl-5 mt-2 space-y-1 text-xs sm:text-sm">
+          <li>Un <strong>projectile</strong> est un corps lancé avec une vitesse initiale, puis laissé à lui-même sous la <strong>seule action de son poids</strong> (résistance de l'air négligée).</li>
+          <li>Le champ de pesanteur <span class="vec lc">g</span> est supposé <strong>uniforme</strong> et le référentiel <strong>terrestre</strong> est supposé galiléen.</li>
+          <li>Repère orthonormé (<span class="math">O</span>; <span class="math">x</span>, <span class="math">y</span>) : (<span class="math">Ox</span>) horizontal, (<span class="math">Oy</span>) vertical orienté vers le haut. Le plan (<span class="math">xOy</span>) contient <span class="vec lc">v</span><sub>0</sub> et le point de lancement <span class="math">M</span><sub>0</sub>.</li>
+        </ul>
+      </details>
+
+      <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">
+        Pour chacune des quatre affirmations suivantes, choisissez <strong>Vrai</strong> ou <strong>Faux</strong> (0,75 pt par bonne réponse).
+      </p>
+
+      <div id="act1-questions" class="space-y-3"></div>
+
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button id="btnCheckAct1" type="button" class="px-5 py-2.5 rounded-xl bg-primary dark:bg-accent hover:bg-accent dark:hover:bg-blue-500 text-white text-sm font-semibold shadow-sm transition">
+          Vérifier l'activité 1
+        </button>
+        <span id="fb-act1" class="text-sm font-medium"></span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- LABORATOIRE INTERACTIF : SIMULATEUR DE PROJECTILE (SECTIONS 02-08)  -->
+    <!-- =================================================================== -->
+    <section id="lab" class="bg-white dark:bg-slate-900 rounded-2xl border border-titleborder dark:border-blue-800/70 shadow-sm p-5 sm:p-6 print-card">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-accent text-white text-xs font-bold">LABO</span>
+          <h2 class="text-lg sm:text-xl font-bold text-primary dark:text-white">Simulateur interactif : conditions initiales &amp; mouvement</h2>
+        </div>
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-titlebg dark:bg-slate-800 text-accent dark:text-blue-300 border border-titleborder dark:border-slate-600">
+          Sections 02, 03 &amp; 08 en direct
+        </span>
+      </div>
+
+      <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">
+        Modifiez la vitesse initiale <span class="math">v</span><sub>0</sub>, l'angle <span class="math">θ</span><sub>0</sub> et la hauteur initiale <span class="math">y</span><sub>0</sub> pour observer les composantes <span class="math">v</span><sub>0<span class="math">x</span></sub> et <span class="math">v</span><sub>0<span class="math">y</span></sub>, le vecteur accélération <span class="vec lc">a</span> = <span class="vec lc">g</span>, ainsi que le <strong>MRU</strong> suivant (<span class="math">Ox</span>) et le <strong>MRUV</strong> suivant (<span class="math">Oy</span>).
+      </p>
+
+      <!-- Presets Cas particuliers -->
+      <div class="flex flex-wrap gap-2 mb-4 no-print">
+        <span class="text-xs font-bold text-slate-500 dark:text-slate-400 self-center mr-1">Cas du cours :</span>
+        <button type="button" data-preset="app8" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-titlebg dark:bg-blue-950/70 text-primary dark:text-blue-200 border border-titleborder dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/70 transition">
+          Application 8 (20 m/s ; 30°)
+        </button>
+        <button type="button" data-preset="horiz" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-softbg dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          Horizontal (0° ; <span class="math">y</span><sub>0</sub> = 10 m)
+        </button>
+        <button type="button" data-preset="vertUp" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-softbg dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          Vertical haut (+90°)
+        </button>
+        <button type="button" data-preset="vertDown" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-softbg dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          Vertical bas (−90° ; <span class="math">y</span><sub>0</sub> = 15 m)
+        </button>
+        <button type="button" data-preset="defi" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition">
+          Cas du Défi (<span class="math">y</span><sub>0</sub> = 2 m ; <span class="math">t</span> = 1 s)
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <!-- Zone Canvas -->
+        <div class="lg:col-span-8 flex flex-col">
+          <div id="canvasWrapper" class="relative w-full h-72 sm:h-80 md:h-96 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 overflow-hidden">
+            <canvas id="simCanvas"></canvas>
+            <!-- Légende flottante compacte -->
+            <div class="absolute top-2.5 right-2.5 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-800 dark:text-slate-200 space-y-0.5 pointer-events-none">
+              <div class="flex items-center gap-1.5"><span class="w-3 h-1 bg-vecblue dark:bg-blue-400 inline-block rounded"></span> <span class="vec lc">v</span>(<span class="math">t</span>) vitesse</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-1 bg-vecgreen dark:bg-emerald-400 inline-block rounded"></span> <span class="math">v<sub>x</sub></span> (cte), <span class="math">v<sub>y</sub></span>(<span class="math">t</span>)</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-1 bg-vecred dark:bg-red-400 inline-block rounded"></span> <span class="vec lc">a</span> = <span class="vec lc">g</span> (cte)</div>
+            </div>
+          </div>
+
+          <!-- Barre de lecture & curseur temps -->
+          <div class="mt-3 p-3 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center gap-3 no-print">
+            <button id="btnSimPlay" type="button" class="px-4 py-2 rounded-lg bg-primary dark:bg-accent hover:bg-accent dark:hover:bg-blue-500 text-white text-xs font-bold transition min-w-[92px]">
+              ▶ Lancer
+            </button>
+            <button id="btnSimReset" type="button" class="px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition">
+              ↺ <span class="math">t</span> = 0
+            </button>
+            <div class="flex-1 min-w-[160px] flex items-center gap-2">
+              <label for="sliderT" class="text-xs font-bold text-primary dark:text-blue-200 whitespace-nowrap">Instant <span class="math">t</span> :</label>
+              <input id="sliderT" type="range" min="0" max="2.0" step="0.02" value="0" class="w-full accent-primary dark:accent-blue-400 cursor-pointer" />
+              <span id="valT" class="text-xs font-mono font-bold text-primary dark:text-blue-200 w-14 text-right">0,00 s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panneau de réglages et équations en direct -->
+        <div class="lg:col-span-4 flex flex-col justify-between gap-3">
+          <div class="p-4 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-3 no-print">
+            <div>
+              <div class="flex justify-between text-xs font-semibold text-primary dark:text-slate-200 mb-1">
+                <span>Vitesse initiale <span class="math">v</span><sub>0</sub></span>
+                <span id="valV0" class="font-mono text-accent dark:text-blue-300">20 m/s</span>
+              </div>
+              <input id="sliderV0" type="range" min="5" max="30" step="1" value="20" class="w-full accent-accent dark:accent-blue-400 cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold text-primary dark:text-slate-200 mb-1">
+                <span>Angle de tir <span class="math">θ</span><sub>0</sub></span>
+                <span id="valTheta" class="font-mono text-accent dark:text-blue-300">30°</span>
+              </div>
+              <input id="sliderTheta" type="range" min="-90" max="90" step="5" value="30" class="w-full accent-accent dark:accent-blue-400 cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold text-primary dark:text-slate-200 mb-1">
+                <span>Hauteur initiale <span class="math">y</span><sub>0</sub> (<span class="math">x</span><sub>0</sub> = 0)</span>
+                <span id="valY0" class="font-mono text-accent dark:text-blue-300">0 m</span>
+              </div>
+              <input id="sliderY0" type="range" min="0" max="15" step="1" value="0" class="w-full accent-accent dark:accent-blue-400 cursor-pointer" />
+            </div>
+
+            <div class="pt-1 border-t border-slate-200 dark:border-slate-700 grid grid-cols-2 gap-1.5 text-xs text-slate-700 dark:text-slate-200">
+              <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="chkVectors" type="checkbox" checked class="accent-primary dark:accent-blue-400 rounded" />
+                <span>Vecteurs <span class="vec lc">v</span>, <span class="vec lc">a</span></span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="chkProj" type="checkbox" checked class="accent-primary dark:accent-blue-400 rounded" />
+                <span>Projections <span class="math">Ox/Oy</span></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Équations horaires calculées en direct -->
+          <div class="p-4 rounded-xl bg-titlebg dark:bg-slate-800/90 border border-titleborder dark:border-slate-700 text-xs space-y-2">
+            <p class="font-bold text-primary dark:text-blue-300 uppercase tracking-wide text-[11px]">Équations horaires (<span class="math">g</span> = 10 m/s²)</p>
+            <div class="grid grid-cols-1 gap-1 font-mono text-slate-800 dark:text-slate-100 bg-white/80 dark:bg-slate-900/90 rounded-lg p-2.5 border border-blue-200/70 dark:border-slate-700">
+              <div id="eqVx">vₓ(t) = 17,3 m/s</div>
+              <div id="eqVy">vᵧ(t) = 10,0 − 10·t</div>
+              <div id="eqX">x(t) = 17,3·t</div>
+              <div id="eqY">y(t) = 10,0·t − 5·t²</div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+              <div class="bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
+                <span class="text-slate-500 dark:text-slate-400 block">Position à <span class="math">t</span> :</span>
+                <span id="readPos" class="font-bold text-primary dark:text-slate-100">x = 0,0 m ; y = 0,0 m</span>
+              </div>
+              <div class="bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
+                <span class="text-slate-500 dark:text-slate-400 block">Vitesse à <span class="math">t</span> :</span>
+                <span id="readVel" class="font-bold text-vecblue dark:text-blue-300">vₓ = 17,3 ; vᵧ = 10,0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ACTIVITÉ 2 : CAS PARTICULIERS DES CONDITIONS INITIALES (SECTION 03) -->
+    <!-- =================================================================== -->
+    <section id="act2" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-6 print-card">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-primary dark:bg-accent text-white text-xs font-bold">02–03</span>
+          <h2 class="text-lg sm:text-xl font-bold text-primary dark:text-white">Conditions initiales et cas particuliers</h2>
+        </div>
+        <span id="score-act2" class="text-xs font-bold px-2.5 py-1 rounded-full bg-softbg dark:bg-slate-800 text-primary dark:text-blue-200 border border-slate-200 dark:border-slate-600">
+          0 / 4 pts
+        </span>
+      </div>
+
+      <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">
+        Complétez le tableau des cas particuliers de lancement (<span class="math">v</span><sub>0<span class="math">x</span></sub> = <span class="math">v</span><sub>0</sub> cos <span class="math">θ</span><sub>0</sub> et <span class="math">v</span><sub>0<span class="math">y</span></sub> = <span class="math">v</span><sub>0</sub> sin <span class="math">θ</span><sub>0</sub>), puis répondez aux deux questions de synthèse (8 champs × 0,5 pt = 4 pts).
+      </p>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-titlebg dark:bg-slate-800 text-primary dark:text-blue-200 text-xs uppercase">
+            <tr>
+              <th class="p-3 font-bold border-b border-titleborder dark:border-slate-700">Type de lancement</th>
+              <th class="p-3 font-bold border-b border-titleborder dark:border-slate-700 text-center">Angle <span class="math">θ</span><sub>0</sub></th>
+              <th class="p-3 font-bold border-b border-titleborder dark:border-slate-700 text-center">Composante <span class="math">v</span><sub>0<span class="math">x</span></sub></th>
+              <th class="p-3 font-bold border-b border-titleborder dark:border-slate-700 text-center">Composante <span class="math">v</span><sub>0<span class="math">y</span></sub></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+            <tr class="hover:bg-softbg/60 dark:hover:bg-slate-800/60">
+              <td class="p-3 font-semibold text-slate-800 dark:text-slate-100">Horizontal vers la droite</td>
+              <td class="p-3 text-center font-mono text-primary dark:text-blue-300 font-semibold">0°</td>
+              <td class="p-3 text-center">
+                <select id="t_h_vx" class="p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-accent">
+                  <option value="">Choisir…</option>
+                  <option value="0">0</option>
+                  <option value="v0">v₀</option>
+                  <option value="-v0">−v₀</option>
+                  <option value="v0cos">v₀ cos θ₀</option>
+                </select>
+              </td>
+              <td class="p-3 text-center">
+                <select id="t_h_vy" class="p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-accent">
+                  <option value="">Choisir…</option>
+                  <option value="0">0</option>
+                  <option value="+v0">+v₀</option>
+                  <option value="-v0">−v₀</option>
+                  <option value="v0sin">v₀ sin θ₀</option>
+                </select>
+              </td>
+            </tr>
+            <tr class="hover:bg-softbg/60 dark:hover:bg-slate-800/60">
+              <td class="p-3 font-semibold text-slate-800 dark:text-slate-100">Vertical vers le haut</td>
+              <td class="p-3 text-center">
+                <select id="t_u_th" class="p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-accent">
+                  <option value="">Choisir…</option>
+                  <option value="0">0°</option>
+                  <option value="+90">+90°</option>
+                  <option value="-90">−90°</option>
+                  <option value="45">45°</option>
+                </select>
+              </td>
+              <td class="p-3 text-center font-mono text-slate-700 dark:text-slate-300">0</td>
+              <td class="p-3 text-center">
+                <select id="t_u_vy" class="p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-accent">
+                  <option value="">Choisir…</option>
+                  <option value="0">0</option>
+                  <option value="+v0">+v₀</option>
+                  <option value="-v0">−v₀</option>
+                  <option value="v0cos">v₀ cos θ₀</option>
+                </select>
+              </td>
+            </tr>
+            <tr class="hover:bg-softbg/60 dark:hover:bg-slate-800/60">
+              <td class="p-3 font-semibold text-slate-800 dark:text-slate-100">Vertical vers le bas</td>
+              <td class="p-3 text-center font-mono text-primary dark:text-blue-300 font-semibold">−90°</td>
+              <td class="p-3 text-center">
+                <select id="t_d_vx" class="p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-accent">
+                  <option value="">Choisir…</option>
+                  <option value="0">0</option>
+                  <option value="v0">v₀</option>
+                  <option value="-v0">−v₀</option>
+                </select>
+              </td>
+              <td class="p-3 text-center">
+                <select id="t_d_vy" class="p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 dark:text-slate-100 text-sm font-medium focus:ring-2 focus:ring-accent">
+                  <option value="">Choisir…</option>
+                  <option value="0">0</option>
+                  <option value="+v0">+v₀</option>
+                  <option value="-v0">−v₀</option>
+                </select>
+              </td>
+            </tr>
+            <tr class="bg-softbg/50 dark:bg-slate-800/40">
+              <td class="p-3 font-semibold text-slate-800 dark:text-slate-100">Oblique (cas général)</td>
+              <td class="p-3 text-center font-mono text-primary dark:text-blue-300 font-semibold">θ₀</td>
+              <td class="p-3 text-center font-semibold text-primary dark:text-blue-200"><span class="math">v</span><sub>0</sub> cos <span class="math">θ</span><sub>0</sub></td>
+              <td class="p-3 text-center font-semibold text-primary dark:text-blue-200"><span class="math">v</span><sub>0</sub> sin <span class="math">θ</span><sub>0</sub></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 2 questions complémentaires sur la position et la chute libre -->
+      <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="p-3.5 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <label for="t_pos_h" class="block text-xs sm:text-sm font-semibold text-primary dark:text-blue-200 mb-2">
+            Si le projectile est lancé depuis un point de l'axe (<span class="math">Oy</span>) à une hauteur <span class="math">h</span> au-dessus de <span class="math">O</span> :
+          </label>
+          <select id="t_pos_h" class="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 text-sm">
+            <option value="">Choisir les coordonnées initiales…</option>
+            <option value="0_0">x₀ = 0 et y₀ = 0</option>
+            <option value="0_h">x₀ = 0 et y₀ = h</option>
+            <option value="h_0">x₀ = h et y₀ = 0</option>
+            <option value="h_h">x₀ = h et y₀ = h</option>
+          </select>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <label for="t_chute" class="block text-xs sm:text-sm font-semibold text-primary dark:text-blue-200 mb-2">
+            La chute libre verticale est un cas particulier du mouvement d'un projectile pour lequel :
+          </label>
+          <select id="t_chute" class="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 text-sm">
+            <option value="">Choisir la condition…</option>
+            <option value="v0x_0">v₀ₓ = 0 (et si abandonné sans vitesse, v₀ = 0)</option>
+            <option value="v0y_0">v₀ᵧ = 0</option>
+            <option value="ay_0">aᵧ = 0</option>
+            <option value="g_0">g = 0</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button id="btnCheckAct2" type="button" class="px-5 py-2.5 rounded-xl bg-primary dark:bg-accent hover:bg-accent dark:hover:bg-blue-500 text-white text-sm font-semibold shadow-sm transition">
+          Vérifier l'activité 2
+        </button>
+        <span id="fb-act2" class="text-sm font-medium"></span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ACTIVITÉ 3 : APPLICATION 8 — COMPOSANTES DE LA VITESSE (SECTION 04) -->
+    <!-- =================================================================== -->
+    <section id="act3" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-6 print-card">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-primary dark:bg-accent text-white text-xs font-bold">04</span>
+          <h2 class="text-lg sm:text-xl font-bold text-primary dark:text-white">Application 8 : Composantes de la vitesse initiale</h2>
+        </div>
+        <span id="score-act3" class="text-xs font-bold px-2.5 py-1 rounded-full bg-softbg dark:bg-slate-800 text-primary dark:text-blue-200 border border-slate-200 dark:border-slate-600">
+          0 / 3 pts
+        </span>
+      </div>
+
+      <div class="rounded-xl bg-titlebg dark:bg-slate-800/90 border border-titleborder dark:border-slate-700 p-4 mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <span id="app8Badge" class="text-xs font-bold uppercase tracking-wide text-accent dark:text-blue-300">Énoncé officiel du cours — Application 8</span>
+          <div class="flex items-center gap-2 no-print">
+            <button id="btnApp8Random" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-titleborder dark:border-slate-600 text-primary dark:text-blue-200 hover:bg-blue-50 dark:hover:bg-slate-700 transition">
+              ↻ Autre cas d'entraînement
+            </button>
+            <button id="btnApp8Default" type="button" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+              Revenir à App. 8
+            </button>
+          </div>
+        </div>
+        <p id="app8Prompt" class="text-sm text-slate-800 dark:text-slate-100 leading-relaxed">
+          Un projectile est lancé avec une vitesse initiale de valeur <strong><span class="math">v</span><sub>0</sub> = 20 m/s</strong> faisant un angle <strong><span class="math">θ</span><sub>0</sub> = 30°</strong> avec le sens positif de l'axe (<span class="math">Ox</span>). Calculer les composantes <span class="math">v</span><sub>0<span class="math">x</span></sub> et <span class="math">v</span><sub>0<span class="math">y</span></sub> du vecteur vitesse initiale <span class="vec lc">v</span><sub>0</sub> (arrondir au dixième si nécessaire).
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="p-4 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <label for="inpV0x" class="block text-sm font-bold text-primary dark:text-blue-200 mb-2">
+            Composante horizontale <span class="math">v</span><sub>0<span class="math">x</span></sub> :
+          </label>
+          <div class="flex items-center gap-2">
+            <input id="inpV0x" type="text" inputmode="decimal" placeholder="ex. 17,3"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-accent" />
+            <span class="text-sm font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">m/s</span>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <label for="inpV0y" class="block text-sm font-bold text-primary dark:text-blue-200 mb-2">
+            Composante verticale <span class="math">v</span><sub>0<span class="math">y</span></sub> :
+          </label>
+          <div class="flex items-center gap-2">
+            <input id="inpV0y" type="text" inputmode="decimal" placeholder="ex. 10"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-accent" />
+            <span class="text-sm font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">m/s</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button id="btnCheckAct3" type="button" class="px-5 py-2.5 rounded-xl bg-primary dark:bg-accent hover:bg-accent dark:hover:bg-blue-500 text-white text-sm font-semibold shadow-sm transition">
+          Vérifier les calculs
+        </button>
+        <button id="btnHintAct3" type="button" class="px-4 py-2.5 rounded-xl bg-softbg dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-primary dark:text-blue-200 border border-slate-300 dark:border-slate-600 text-sm font-semibold transition no-print">
+          💡 Indice
+        </button>
+        <span id="fb-act3" class="text-sm font-medium"></span>
+      </div>
+      <div id="hint-act3" class="hidden mt-3 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs sm:text-sm text-amber-950 dark:text-amber-200">
+        <strong>Rappel trigonométrique :</strong> <span class="math">v</span><sub>0<span class="math">x</span></sub> = <span class="math">v</span><sub>0</sub> cos(<span class="math">θ</span><sub>0</sub>) et <span class="math">v</span><sub>0<span class="math">y</span></sub> = <span class="math">v</span><sub>0</sub> sin(<span class="math">θ</span><sub>0</sub>). Vérifiez que votre calculatrice est bien en mode <strong>degrés (DEG)</strong> !
+      </div>
+      <div id="sol-act3" class="hidden mt-3 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs sm:text-sm text-emerald-950 dark:text-emerald-200"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ACTIVITÉ 4 : ÉTUDE DYNAMIQUE & PROJECTION (SECTIONS 05–06)          -->
+    <!-- =================================================================== -->
+    <section id="act4" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-6 print-card">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-primary dark:bg-accent text-white text-xs font-bold">05–06</span>
+          <h2 class="text-lg sm:text-xl font-bold text-primary dark:text-white">Étude dynamique : 2<sup>e</sup> loi de Newton et projection</h2>
+        </div>
+        <span id="score-act4" class="text-xs font-bold px-2.5 py-1 rounded-full bg-softbg dark:bg-slate-800 text-primary dark:text-blue-200 border border-slate-200 dark:border-slate-600">
+          0 / 4 pts
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center mb-4">
+        <!-- Partie A : Chaîne de démonstration avec notations vectorielles exactes -->
+        <div class="md:col-span-8 space-y-3">
+          <div class="p-4 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-3">
+            <div>
+              <p class="text-xs sm:text-sm font-bold text-primary dark:text-blue-200 mb-1">
+                Étape A (1 pt) — Complétez la démonstration issue de la deuxième loi de Newton :
+              </p>
+              <p class="text-xs text-slate-600 dark:text-slate-300">
+                Système : projectile de masse <span class="math">m</span> · Référentiel : terrestre galiléen · Bilan des forces : poids <span class="vec">P</span> = <span class="math">m</span><span class="vec lc">g</span>.
+              </p>
+            </div>
+
+            <!-- Chaîne logique interactive avec vraies flèches vectorielles -->
+            <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5 text-sm">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-semibold text-primary dark:text-blue-200">
+                  ∑ <span class="vec">F</span><sub>ext</sub> = <span class="math">m</span><span class="vec lc">a</span>
+                </span>
+                <span class="text-accent dark:text-blue-400 font-bold">⇒</span>
+                <div id="dyn_step1_box" class="inline-flex flex-wrap gap-1.5 p-1 rounded-lg border border-transparent transition">
+                  <button type="button" data-dyn="step1" data-val="P_ma" class="dyn-btn px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-softbg dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-titlebg dark:hover:bg-slate-700 transition">
+                    <span class="vec">P</span> = <span class="math">m</span><span class="vec lc">a</span>
+                  </button>
+                  <button type="button" data-dyn="step1" data-val="P_N_ma" class="dyn-btn px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-softbg dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-titlebg dark:hover:bg-slate-700 transition">
+                    <span class="vec">P</span> + <span class="vec">N</span> = <span class="math">m</span><span class="vec lc">a</span>
+                  </button>
+                  <button type="button" data-dyn="step1" data-val="P_0" class="dyn-btn px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-softbg dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-titlebg dark:hover:bg-slate-700 transition">
+                    <span class="vec">P</span> = <span class="vec vec-rm">0</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-accent dark:text-blue-400 font-bold">⇒</span>
+                <span class="font-semibold text-primary dark:text-blue-200">
+                  <span class="math">m</span><span class="vec lc">g</span> = <span class="math">m</span><span class="vec lc">a</span>
+                </span>
+                <span class="text-accent dark:text-blue-400 font-bold">⇒</span>
+                <div id="dyn_step2_box" class="inline-flex flex-wrap gap-1.5 p-1 rounded-lg border border-transparent transition">
+                  <button type="button" data-dyn="step2" data-val="a_g" class="dyn-btn px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-softbg dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-titlebg dark:hover:bg-slate-700 transition">
+                    <span class="vec lc">a</span> = <span class="vec lc">g</span> = <span class="vec vec-rm">constante</span>
+                  </button>
+                  <button type="button" data-dyn="step2" data-val="a_mg" class="dyn-btn px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-softbg dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-titlebg dark:hover:bg-slate-700 transition">
+                    <span class="vec lc">a</span> = <span class="math">m</span><span class="vec lc">g</span>
+                  </button>
+                  <button type="button" data-dyn="step2" data-val="a_0" class="dyn-btn px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-softbg dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-titlebg dark:hover:bg-slate-700 transition">
+                    <span class="vec lc">a</span> = <span class="vec vec-rm">0</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Partie B : Projections -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-4 rounded-xl bg-titlebg/70 dark:bg-slate-800/80 border border-titleborder dark:border-slate-700 space-y-2.5">
+              <p class="text-sm font-bold text-primary dark:text-blue-200">Étape B1 (1,5 pt) — Projection sur (<span class="math">Ox</span>)</p>
+              <p class="text-xs text-slate-600 dark:text-slate-300">Le vecteur <span class="vec lc">a</span> = <span class="vec lc">g</span> est vertical, donc <strong>perpendiculaire</strong> à (<span class="math">Ox</span>).</p>
+              <div>
+                <label for="proj_ax" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Composante <span class="math">a<sub>x</sub></span> :</label>
+                <select id="proj_ax" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 text-sm font-medium">
+                  <option value="">Choisir…</option>
+                  <option value="0">aₓ = 0</option>
+                  <option value="g">aₓ = +g</option>
+                  <option value="-g">aₓ = −g</option>
+                </select>
+              </div>
+              <div>
+                <label for="nat_x" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nature du mouvement suivant (<span class="math">Ox</span>) :</label>
+                <select id="nat_x" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 text-sm font-medium">
+                  <option value="">Choisir…</option>
+                  <option value="MRU">MRU (rectiligne uniforme)</option>
+                  <option value="MRUV">MRUV (rectiligne uniformément varié)</option>
+                  <option value="immobile">Immobile</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-titlebg/70 dark:bg-slate-800/80 border border-titleborder dark:border-slate-700 space-y-2.5">
+              <p class="text-sm font-bold text-primary dark:text-blue-200">Étape B2 (1,5 pt) — Projection sur (<span class="math">Oy</span>)</p>
+              <p class="text-xs text-slate-600 dark:text-slate-300">Le vecteur <span class="vec lc">a</span> = <span class="vec lc">g</span> est vertical vers le bas, donc <strong>opposé</strong> à (<span class="math">Oy</span>).</p>
+              <div>
+                <label for="proj_ay" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Composante <span class="math">a<sub>y</sub></span> :</label>
+                <select id="proj_ay" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 text-sm font-medium">
+                  <option value="">Choisir…</option>
+                  <option value="0">aᵧ = 0</option>
+                  <option value="+g">aᵧ = +g</option>
+                  <option value="-g">aᵧ = −g</option>
+                </select>
+              </div>
+              <div>
+                <label for="nat_y" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Nature du mouvement suivant (<span class="math">Oy</span>) :</label>
+                <select id="nat_y" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 text-sm font-medium">
+                  <option value="">Choisir…</option>
+                  <option value="MRU">MRU (rectiligne uniforme)</option>
+                  <option value="MRUV">MRUV (rectiligne uniformément varié)</option>
+                  <option value="circ">Circulaire uniforme</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Schéma vectoriel SVG fidèle à la page 2 du cours (flèches vectorielles tracées en SVG) -->
+        <div class="md:col-span-4 flex flex-col items-center justify-center p-4 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <svg viewBox="0 0 225 188" class="w-full max-w-[235px] h-auto" aria-label="Schéma du bilan des forces sur un projectile">
+            <defs>
+              <marker id="arrowPrimary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" class="fill-primary dark:fill-slate-200" />
+              </marker>
+              <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" class="fill-vecred dark:fill-red-400" />
+              </marker>
+              <marker id="miniRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" class="fill-vecred dark:fill-red-400" />
+              </marker>
+              <marker id="miniBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto">
+                <path d="M 0 1.5 L 10 5 L 0 8.5 z" class="fill-vecblue dark:fill-blue-400" />
+              </marker>
+            </defs>
+            <!-- Axes -->
+            <line x1="25" y1="158" x2="205" y2="158" class="stroke-primary dark:stroke-slate-200" stroke-width="2" marker-end="url(#arrowPrimary)" />
+            <line x1="35" y1="168" x2="35" y2="16" class="stroke-primary dark:stroke-slate-200" stroke-width="2" marker-end="url(#arrowPrimary)" />
+            <text x="200" y="175" font-size="13" font-weight="700" font-style="italic" class="fill-primary dark:fill-slate-200">x</text>
+            <text x="18" y="22" font-size="13" font-weight="700" font-style="italic" class="fill-primary dark:fill-slate-200">y</text>
+            <text x="20" y="174" font-size="12" font-weight="700" class="fill-primary dark:fill-slate-200">O</text>
+            <!-- Trajectoire parabolique pointillée -->
+            <path d="M 48 145 Q 118 0 190 140" fill="none" class="stroke-blue-400 dark:stroke-blue-500" stroke-width="2" stroke-dasharray="5,4" />
+            <!-- Projectile -->
+            <circle cx="122" cy="72" r="5" class="fill-primary dark:fill-white" />
+            <!-- Vecteur Poids -->
+            <line x1="122" y1="72" x2="122" y2="140" class="stroke-vecred dark:stroke-red-400" stroke-width="2.8" marker-end="url(#arrowRed)" />
+
+            <!-- Étiquette P⃗ = m g⃗ avec vraies flèches SVG -->
+            <g class="fill-vecred dark:fill-red-400 stroke-vecred dark:stroke-red-400" font-family="Georgia, serif" font-size="13.5" font-weight="700">
+              <text x="133" y="112" stroke="none" font-style="italic">P</text>
+              <line x1="133" y1="98.5" x2="143" y2="98.5" stroke-width="1.2" marker-end="url(#miniRed)" />
+              <text x="147" y="112" stroke="none" font-family="Inter, sans-serif" font-size="12.5">=</text>
+              <text x="160" y="112" stroke="none" font-style="italic">m</text>
+              <text x="174" y="112" stroke="none" font-style="italic">g</text>
+              <line x1="173.5" y1="101.5" x2="183.5" y2="101.5" stroke-width="1.2" marker-end="url(#miniRed)" />
+            </g>
+
+            <!-- Étiquette (a⃗ = g⃗) avec vraies flèches SVG -->
+            <g class="fill-vecblue dark:fill-blue-400 stroke-vecblue dark:stroke-blue-400" font-family="Georgia, serif" font-size="12.5" font-weight="700">
+              <text x="133" y="133" stroke="none" font-family="Inter, sans-serif">(</text>
+              <text x="139" y="133" stroke="none" font-style="italic">a</text>
+              <line x1="138.5" y1="123" x2="148" y2="123" stroke-width="1.15" marker-end="url(#miniBlue)" />
+              <text x="151" y="133" stroke="none" font-family="Inter, sans-serif">=</text>
+              <text x="163" y="133" stroke="none" font-style="italic">g</text>
+              <line x1="162.5" y1="123" x2="172" y2="123" stroke-width="1.15" marker-end="url(#miniBlue)" />
+              <text x="174" y="133" stroke="none" font-family="Inter, sans-serif">)</text>
+            </g>
+          </svg>
+          <p class="text-xs italic text-slate-500 dark:text-slate-400 mt-1 text-center">Bilan des forces et vecteur accélération</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="btnCheckAct4" type="button" class="px-5 py-2.5 rounded-xl bg-primary dark:bg-accent hover:bg-accent dark:hover:bg-blue-500 text-white text-sm font-semibold shadow-sm transition">
+          Vérifier l'activité 4
+        </button>
+        <span id="fb-act4" class="text-sm font-medium"></span>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ACTIVITÉ 5 : PRIMITIVES & ÉQUATIONS HORAIRES (SECTIONS 07–08)       -->
+    <!-- =================================================================== -->
+    <section id="act5" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 sm:p-6 print-card">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-primary dark:bg-accent text-white text-xs font-bold">07–08</span>
+          <h2 class="text-lg sm:text-xl font-bold text-primary dark:text-white">Détermination et utilisation des équations horaires</h2>
+        </div>
+        <span id="score-act5" class="text-xs font-bold px-2.5 py-1 rounded-full bg-softbg dark:bg-slate-800 text-primary dark:text-blue-200 border border-slate-200 dark:border-slate-600">
+          0 / 6 pts
+        </span>
+      </div>
+
+      <!-- 5A : Dérivation / Primitive -->
+      <div class="p-4 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700 mb-4">
+        <p class="text-sm font-bold text-primary dark:text-blue-200 mb-2">5.1 — Lien entre position, vitesse et accélération (1 pt)</p>
+        <div class="flex flex-wrap items-center justify-center gap-3 py-2">
+          <span class="px-3.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-titleborder dark:border-slate-600 font-bold text-primary dark:text-blue-200">
+            <span class="vec lc">r</span>(<span class="math">t</span>)
+          </span>
+          <span class="text-xs font-bold text-accent dark:text-blue-300">← Primitive | Dérivation →</span>
+          <span class="px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-titleborder dark:border-slate-600 font-bold text-primary dark:text-blue-200">
+            <span class="vec lc">v</span> = <span class="frac"><span>d<span class="vec lc">r</span></span><span>dt</span></span>
+          </span>
+          <span class="text-xs font-bold text-accent dark:text-blue-300">← Primitive | Dérivation →</span>
+          <span class="px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-titleborder dark:border-slate-600 font-bold text-primary dark:text-blue-200">
+            <span class="vec lc">a</span> = <span class="frac"><span>d<span class="vec lc">v</span></span><span>dt</span></span>
+          </span>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          <label for="prim_op" class="text-slate-700 dark:text-slate-200 font-medium">Pour passer de l'accélération <span class="vec lc">a</span> à la vitesse <span class="vec lc">v</span>, puis à la position <span class="vec lc">r</span>, on utilise :</label>
+          <select id="prim_op" class="p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 text-sm font-semibold">
+            <option value="">Choisir…</option>
+            <option value="deriv">la dérivation par rapport au temps</option>
+            <option value="prim">les primitives et les conditions initiales à t = 0</option>
+            <option value="prod">le produit vectoriel par la masse m</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 5B : Les quatre équations horaires -->
+      <div class="mb-5">
+        <p class="text-sm font-bold text-primary dark:text-blue-200 mb-2.5">5.2 — Compléter les quatre équations horaires (2 pts : 0,5 pt par équation)</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Suivant Ox -->
+          <div class="p-4 rounded-xl bg-titlebg/80 dark:bg-slate-800/80 border border-titleborder dark:border-slate-700 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-primary dark:text-blue-200 text-sm">Suivant (<span class="math">Ox</span>) — MRU</span>
+              <span class="text-xs font-mono bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-titleborder dark:border-slate-600 text-primary dark:text-blue-300">aₓ = 0</span>
+            </div>
+            <div>
+              <label for="eq_sel_vx" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Vitesse <span class="math">v<sub>x</sub></span>(<span class="math">t</span>) :</label>
+              <select id="eq_sel_vx" class="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 text-sm font-medium">
+                <option value="">Choisir…</option>
+                <option value="v0cos">vₓ(t) = v₀ cos θ₀</option>
+                <option value="v0cos_t">vₓ(t) = v₀ cos θ₀ · t</option>
+                <option value="-gt">vₓ(t) = −g·t</option>
+              </select>
+            </div>
+            <div>
+              <label for="eq_sel_x" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Abscisse <span class="math">x</span>(<span class="math">t</span>) :</label>
+              <select id="eq_sel_x" class="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 text-sm font-medium">
+                <option value="">Choisir…</option>
+                <option value="x_good">x(t) = x₀ + (v₀ cos θ₀)·t</option>
+                <option value="x_quad">x(t) = x₀ + (v₀ cos θ₀)·t − ½·g·t²</option>
+                <option value="x_cte">x(t) = x₀</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Suivant Oy -->
+          <div class="p-4 rounded-xl bg-titlebg/80 dark:bg-slate-800/80 border border-titleborder dark:border-slate-700 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-primary dark:text-blue-200 text-sm">Suivant (<span class="math">Oy</span>) — MRUV</span>
+              <span class="text-xs font-mono bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-titleborder dark:border-slate-600 text-primary dark:text-blue-300">aᵧ = −g</span>
+            </div>
+            <div>
+              <label for="eq_sel_vy" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Vitesse <span class="math">v<sub>y</sub></span>(<span class="math">t</span>) :</label>
+              <select id="eq_sel_vy" class="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 text-sm font-medium">
+                <option value="">Choisir…</option>
+                <option value="vy_cte">vᵧ(t) = v₀ sin θ₀</option>
+                <option value="vy_good">vᵧ(t) = −g·t + v₀ sin θ₀</option>
+                <option value="vy_plus">vᵧ(t) = +g·t + v₀ sin θ₀</option>
+              </select>
+            </div>
+            <div>
+              <label for="eq_sel_y" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Ordonnée <span class="math">y</span>(<span class="math">t</span>) :</label>
+              <select id="eq_sel_y" class="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-slate-100 text-sm font-medium">
+                <option value="">Choisir…</option>
+                <option value="y_lin">y(t) = (v₀ sin θ₀)·t + y₀</option>
+                <option value="y_plus">y(t) = +½·g·t² + (v₀ sin θ₀)·t + y₀</option>
+                <option value="y_good">y(t) = −½·g·t² + (v₀ sin θ₀)·t + y₀</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5C : Défi numérique synthèse -->
+      <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800/80">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <p class="text-sm font-bold text-emerald-950 dark:text-emerald-200">5.3 — Défi Synthèse : appliquer les 4 équations horaires (3 pts)</p>
+          <button id="btnLoadDefiSim" type="button" class="text-xs font-semibold px-3 py-1 rounded-lg bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950 transition no-print">
+            Observer dans le simulateur ↑
+          </button>
+        </div>
+        <p class="text-xs sm:text-sm text-emerald-950/90 dark:text-emerald-100/90 mb-3">
+          On reprend le projectile de l'Application 8 (<strong><span class="math">v</span><sub>0</sub> = 20 m/s</strong>, <strong><span class="math">θ</span><sub>0</sub> = 30°</strong>, donc <span class="math">v</span><sub>0<span class="math">x</span></sub> ≈ 17,3 m/s et <span class="math">v</span><sub>0<span class="math">y</span></sub> = 10 m/s), lancé depuis le point <span class="math">M</span><sub>0</sub>(<strong><span class="math">x</span><sub>0</sub> = 0 m</strong> ; <strong><span class="math">y</span><sub>0</sub> = 2 m</strong>). On prend <strong><span class="math">g</span> = 10 m/s²</strong>.
+          Calculez les quatre grandeurs à l'instant <strong><span class="math">t</span> = 1,0 s</strong> :
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800">
+            <label for="defi_vx" class="block text-xs font-bold text-primary dark:text-blue-200 mb-1"><span class="math">v<sub>x</sub></span>(1 s) en m/s :</label>
+            <input id="defi_vx" type="text" inputmode="decimal" placeholder="ex. 17,3" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 dark:text-slate-100 text-sm font-semibold focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800">
+            <label for="defi_vy" class="block text-xs font-bold text-primary dark:text-blue-200 mb-1"><span class="math">v<sub>y</sub></span>(1 s) en m/s :</label>
+            <input id="defi_vy" type="text" inputmode="decimal" placeholder="ex. 0" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 dark:text-slate-100 text-sm font-semibold focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800">
+            <label for="defi_x" class="block text-xs font-bold text-primary dark:text-blue-200 mb-1"><span class="math">x</span>(1 s) en m :</label>
+            <input id="defi_x" type="text" inputmode="decimal" placeholder="ex. 17,3" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 dark:text-slate-100 text-sm font-semibold focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800">
+            <label for="defi_y" class="block text-xs font-bold text-primary dark:text-blue-200 mb-1"><span class="math">y</span>(1 s) en m :</label>
+            <input id="defi_y" type="text" inputmode="decimal" placeholder="ex. 7" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 dark:text-slate-100 text-sm font-semibold focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button id="btnCheckAct5" type="button" class="px-5 py-2.5 rounded-xl bg-primary dark:bg-accent hover:bg-accent dark:hover:bg-blue-500 text-white text-sm font-semibold shadow-sm transition">
+          Vérifier l'activité 5
+        </button>
+        <span id="fb-act5" class="text-sm font-medium"></span>
+      </div>
+      <div id="sol-act5" class="hidden mt-3 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs sm:text-sm text-emerald-950 dark:text-emerald-200"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- BILAN FINAL ET EXPORT                                               -->
+    <!-- =================================================================== -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-primary/20 dark:border-slate-700 shadow-sm p-5 sm:p-6 print-card">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-primary dark:text-white">Bilan de la fiche interactive</h2>
+          <p id="masteryMessage" class="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+            Complétez et vérifiez chaque activité ci-dessus pour obtenir votre bilan sur 20 points.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 no-print">
+          <button id="btnCheckAll" type="button" class="px-4 py-2.5 rounded-xl bg-primary dark:bg-accent hover:bg-accent dark:hover:bg-blue-500 text-white text-sm font-semibold shadow-sm transition">
+            Tout vérifier
+          </button>
+          <button id="btnCopySummary" type="button" class="px-4 py-2.5 rounded-xl bg-titlebg dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 text-primary dark:text-blue-200 border border-titleborder dark:border-slate-600 text-sm font-semibold transition">
+            Copier le bilan
+          </button>
+          <button id="btnPrint" type="button" class="px-4 py-2.5 rounded-xl bg-softbg dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 text-sm font-semibold transition">
+            Imprimer / PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Tableau récapitulatif des scores -->
+      <div class="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+        <div class="p-3 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <span class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">Activité 1</span>
+          <span id="sum-act1" class="text-base font-extrabold text-primary dark:text-blue-200">0 / 3</span>
+        </div>
+        <div class="p-3 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <span class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">Activité 2</span>
+          <span id="sum-act2" class="text-base font-extrabold text-primary dark:text-blue-200">0 / 4</span>
+        </div>
+        <div class="p-3 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <span class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">Activité 3</span>
+          <span id="sum-act3" class="text-base font-extrabold text-primary dark:text-blue-200">0 / 3</span>
+        </div>
+        <div class="p-3 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <span class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">Activité 4</span>
+          <span id="sum-act4" class="text-base font-extrabold text-primary dark:text-blue-200">0 / 4</span>
+        </div>
+        <div class="p-3 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700 col-span-2 sm:col-span-1">
+          <span class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">Activité 5</span>
+          <span id="sum-act5" class="text-base font-extrabold text-primary dark:text-blue-200">0 / 6</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PIED DE PAGE -->
+    <footer class="pt-2 border-t border-slate-300/80 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <span>Chapitre 8 (Partie III) : Mouvement d'un projectile — Physique S2S</span>
+      <span class="font-medium">Prepared by Physics teacher Rabih A.G.</span>
+    </footer>
+
+  </main>
+
+  <!-- ==================== LOGIQUE JAVASCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------- UTILITAIRES ---------- */
+      const $ = (id) => document.getElementById(id);
+      const G = 10;
+      let toastTimer = null;
+
+      function isDarkMode() {
+        return document.documentElement.classList.contains('dark');
+      }
+
+      function applyTheme(dark, save = true) {
+        document.documentElement.classList.toggle('dark', dark);
+        $('themeIcon').textContent = dark ? '☀️' : '🌙';
+        $('themeLabel').textContent = dark ? 'Clair' : 'Sombre';
+        if (save) {
+          try { localStorage.setItem('s2s_ch8_theme', dark ? 'dark' : 'light'); } catch (e) {}
+        }
+        resizeAndDrawCanvas();
+      }
+
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('hidden');
+        }, 3000);
+      }
+
+      function parseFR(raw) {
+        if (typeof raw !== 'string') return NaN;
+        const cleaned = raw.trim().replace(/\s+/g, '').replace(/,/g, '.').replace(/\u2212/g, '-');
+        if (!cleaned) return NaN;
+        const n = Number(cleaned);
+        return Number.isFinite(n) ? n : NaN;
+      }
+
+      function fmtFR(num, dec = 1) {
+        const safe = Math.abs(num) < 1e-9 ? 0 : num;
+        return safe.toFixed(dec).replace('.', ',').replace('-', '−');
+      }
+
+      function fmtPts(num) {
+        const rounded = Math.round(num * 100) / 100;
+        if (Number.isInteger(rounded)) return String(rounded);
+        const s = rounded.toFixed(2).replace(/0$/, '');
+        return s.replace('.', ',');
+      }
+
+      function approxEqual(val, expected, tol = 0.2) {
+        return Number.isFinite(val) && Math.abs(val - expected) <= tol;
+      }
+
+      /* ---------- GESTION DES SCORES ---------- */
+      const scores = { act1: 0, act2: 0, act3: 0, act4: 0, act5: 0 };
+
+      function updateGlobalScore() {
+        const total = scores.act1 + scores.act2 + scores.act3 + scores.act4 + scores.act5;
+        const pct = Math.min(100, Math.round((total / 20) * 100));
+
+        $('score-act1').textContent = `${fmtPts(scores.act1)} / 3 pts`;
+        $('score-act2').textContent = `${fmtPts(scores.act2)} / 4 pts`;
+        $('score-act3').textContent = `${fmtPts(scores.act3)} / 3 pts`;
+        $('score-act4').textContent = `${fmtPts(scores.act4)} / 4 pts`;
+        $('score-act5').textContent = `${fmtPts(scores.act5)} / 6 pts`;
+
+        $('sum-act1').textContent = `${fmtPts(scores.act1)} / 3`;
+        $('sum-act2').textContent = `${fmtPts(scores.act2)} / 4`;
+        $('sum-act3').textContent = `${fmtPts(scores.act3)} / 3`;
+        $('sum-act4').textContent = `${fmtPts(scores.act4)} / 4`;
+        $('sum-act5').textContent = `${fmtPts(scores.act5)} / 6`;
+
+        $('scoreBadge').textContent = `${fmtPts(total)} / 20 pts`;
+        $('progressBar').style.width = `${pct}%`;
+
+        const msgEl = $('masteryMessage');
+        if (total === 0) {
+          msgEl.textContent = 'Complétez et vérifiez chaque activité ci-dessus pour obtenir votre bilan sur 20 points.';
+        } else if (total >= 18) {
+          msgEl.textContent = `Excellent travail (${fmtPts(total)} / 20) ! Le cours sur les projectiles (Sections 01 à 08) est parfaitement maîtrisé.`;
+        } else if (total >= 14) {
+          msgEl.textContent = `Très bon niveau (${fmtPts(total)} / 20). Quelques détails à consolider sur les points signalés en rouge.`;
+        } else if (total >= 10) {
+          msgEl.textContent = `Acquis partiels (${fmtPts(total)} / 20). Utilisez le simulateur et les rappels de cours pour corriger vos erreurs.`;
+        } else {
+          msgEl.textContent = `Score actuel : ${fmtPts(total)} / 20. Reprenez les activités une par une en vous aidant du simulateur.`;
+        }
+      }
+
+      /* ---------- ACTIVITÉ 1 : VRAI / FAUX ---------- */
+      const act1Data = [
+        {
+          id: 'q1',
+          text: "Pendant son vol, un projectile idéal est soumis uniquement à son poids <span class='vec'>P</span> (on néglige la résistance de l'air).",
+          correct: true,
+          explain: "Vrai : c'est la définition même d'un projectile dans le modèle étudié en S2S."
+        },
+        {
+          id: 'q2',
+          text: "Dans le cadre du chapitre, le champ de pesanteur <span class='vec lc'>g</span> varie continuellement en direction au cours du vol.",
+          correct: false,
+          explain: "Faux : le champ de pesanteur <span class='vec lc'>g</span> est supposé uniforme (même direction verticale, même sens vers le bas, même valeur)."
+        },
+        {
+          id: 'q3',
+          text: "On étudie le mouvement dans le référentiel terrestre supposé galiléen, avec (<span class='math'>Ox</span>) horizontal et (<span class='math'>Oy</span>) vertical orienté vers le haut.",
+          correct: true,
+          explain: "Vrai : ce repère orthonormé (<span class='math'>O</span> ; <span class='math'>x</span>, <span class='math'>y</span>) est la convention utilisée dans le cours."
+        },
+        {
+          id: 'q4',
+          text: "Si un projectile est lancé avec une vitesse initiale oblique, sa trajectoire sort du plan vertical (<span class='math'>xOy</span>) contenant <span class='vec lc'>v</span><sub>0</sub> et <span class='math'>M</span><sub>0</sub>.",
+          correct: false,
+          explain: "Faux : le mouvement est entièrement plan et reste dans le plan vertical (<span class='math'>xOy</span>) défini par <span class='math'>M</span><sub>0</sub>, <span class='vec lc'>v</span><sub>0</sub> et <span class='vec lc'>g</span>."
+        }
+      ];
+
+      const act1Choices = {};
+
+      function renderAct1() {
+        const container = $('act1-questions');
+        container.innerHTML = '';
+        act1Data.forEach((q, idx) => {
+          const card = document.createElement('div');
+          card.id = `card-${q.id}`;
+          card.className = 'p-3.5 rounded-xl bg-softbg dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition';
+          card.innerHTML = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p class="text-sm text-slate-800 dark:text-slate-100"><strong class="text-primary dark:text-blue-300">${idx + 1}.</strong> ${q.text}</p>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-q="${q.id}" data-val="true"
+                  class="tf-btn px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-titlebg dark:hover:bg-slate-700 transition min-w-[68px]">
+                  Vrai
+                </button>
+                <button type="button" data-q="${q.id}" data-val="false"
+                  class="tf-btn px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-titlebg dark:hover:bg-slate-700 transition min-w-[68px]">
+                  Faux
+                </button>
+              </div>
+            </div>
+            <p id="exp-${q.id}" class="hidden mt-2 text-xs font-medium"></p>
+          `;
+          container.appendChild(card);
+        });
+
+        container.querySelectorAll('.tf-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const qId = btn.dataset.q;
+            const val = btn.dataset.val === 'true';
+            act1Choices[qId] = val;
+            container.querySelectorAll(`.tf-btn[data-q="${qId}"]`).forEach((b) => {
+              b.classList.remove('bg-primary', 'dark:bg-accent', 'text-white', 'border-primary', 'dark:border-accent');
+              b.classList.add('bg-white', 'dark:bg-slate-900', 'text-slate-700', 'dark:text-slate-200', 'border-slate-300', 'dark:border-slate-600');
+            });
+            btn.classList.remove('bg-white', 'dark:bg-slate-900', 'text-slate-700', 'dark:text-slate-200', 'border-slate-300', 'dark:border-slate-600');
+            btn.classList.add('bg-primary', 'dark:bg-accent', 'text-white', 'border-primary', 'dark:border-accent');
+          });
+        });
+      }
+
+      function checkAct1() {
+        let pts = 0;
+        let answered = 0;
+        act1Data.forEach((q) => {
+          const card = $(`card-${q.id}`);
+          const exp = $(`exp-${q.id}`);
+          card.classList.remove('state-correct', 'state-wrong');
+          if (typeof act1Choices[q.id] === 'boolean') {
+            answered++;
+            exp.classList.remove('hidden');
+            if (act1Choices[q.id] === q.correct) {
+              pts += 0.75;
+              card.classList.add('state-correct');
+              exp.innerHTML = '✓ ' + q.explain;
+              exp.className = 'mt-2 text-xs font-medium text-emerald-800 dark:text-emerald-200';
+            } else {
+              card.classList.add('state-wrong');
+              exp.innerHTML = '✗ ' + q.explain;
+              exp.className = 'mt-2 text-xs font-medium text-red-800 dark:text-red-200';
+            }
+          }
+        });
+        scores.act1 = pts;
+        updateGlobalScore();
+        $('fb-act1').textContent = answered < act1Data.length
+          ? `Répondez aux ${act1Data.length} affirmations (${fmtPts(pts)} / 3 pts).`
+          : `Activité 1 vérifiée : ${fmtPts(pts)} / 3 pts.`;
+        $('fb-act1').className = pts === 3 ? 'text-sm font-semibold text-emerald-700 dark:text-emerald-300' : 'text-sm font-semibold text-primary dark:text-blue-300';
+      }
+
+      /* ---------- ACTIVITÉ 2 : CAS PARTICULIERS ---------- */
+      const act2Answers = {
+        t_h_vx: 'v0',
+        t_h_vy: '0',
+        t_u_th: '+90',
+        t_u_vy: '+v0',
+        t_d_vx: '0',
+        t_d_vy: '-v0',
+        t_pos_h: '0_h',
+        t_chute: 'v0x_0'
+      };
+
+      function checkAct2() {
+        let pts = 0;
+        Object.keys(act2Answers).forEach((id) => {
+          const el = $(id);
+          el.classList.remove('state-correct', 'state-wrong');
+          if (el.value === act2Answers[id]) {
+            pts += 0.5;
+            el.classList.add('state-correct');
+          } else {
+            el.classList.add('state-wrong');
+          }
+        });
+        scores.act2 = pts;
+        updateGlobalScore();
+        $('fb-act2').textContent = pts === 4
+          ? 'Parfait ! Tous les cas particuliers sont exacts (4 / 4 pts).'
+          : `Score : ${fmtPts(pts)} / 4 pts. Corrigez les cases encadrées en rouge.`;
+        $('fb-act2').className = pts === 4 ? 'text-sm font-semibold text-emerald-700 dark:text-emerald-300' : 'text-sm font-semibold text-primary dark:text-blue-300';
+      }
+
+      /* ---------- ACTIVITÉ 3 : APPLICATION 8 (+ ENTRAÎNEMENT) ---------- */
+      const app8Cases = [
+        { label: 'Énoncé officiel du cours — Application 8', v0: 20, theta: 30 },
+        { label: "Cas d'entraînement supplémentaire — Tir à 60°", v0: 16, theta: 60 },
+        { label: "Cas d'entraînement supplémentaire — Tir à 45°", v0: 20, theta: 45 },
+        { label: "Cas d'entraînement supplémentaire — Tir vers le bas", v0: 12, theta: -30 },
+        { label: "Cas d'entraînement supplémentaire — Tir oblique", v0: 25, theta: 37 }
+      ];
+      let currentApp8Idx = 0;
+
+      function loadApp8Case(idx) {
+        currentApp8Idx = idx;
+        const c = app8Cases[idx];
+        $('app8Badge').textContent = c.label;
+        $('app8Prompt').innerHTML = `Un projectile est lancé avec une vitesse initiale de valeur <strong><span class="math">v</span><sub>0</sub> = ${c.v0} m/s</strong> faisant un angle <strong><span class="math">θ</span><sub>0</sub> = ${c.theta < 0 ? '−' + Math.abs(c.theta) : c.theta}°</strong> avec le sens positif de l'axe (<span class="math">Ox</span>). Calculer les composantes <span class="math">v</span><sub>0<span class="math">x</span></sub> et <span class="math">v</span><sub>0<span class="math">y</span></sub> du vecteur vitesse initiale <span class="vec lc">v</span><sub>0</sub> (arrondir au dixième si nécessaire).`;
+        $('inpV0x').value = '';
+        $('inpV0y').value = '';
+        $('inpV0x').classList.remove('state-correct', 'state-wrong');
+        $('inpV0y').classList.remove('state-correct', 'state-wrong');
+        $('fb-act3').textContent = '';
+        $('sol-act3').classList.add('hidden');
+        $('btnApp8Default').classList.toggle('hidden', idx === 0);
+      }
+
+      function checkAct3() {
+        const c = app8Cases[currentApp8Idx];
+        const rad = (c.theta * Math.PI) / 180;
+        const expVx = c.v0 * Math.cos(rad);
+        const expVy = c.v0 * Math.sin(rad);
+
+        const userVx = parseFR($('inpV0x').value);
+        const userVy = parseFR($('inpV0y').value);
+
+        let pts = 0;
+        $('inpV0x').classList.remove('state-correct', 'state-wrong');
+        $('inpV0y').classList.remove('state-correct', 'state-wrong');
+
+        if (approxEqual(userVx, expVx, 0.25)) {
+          pts += 1.5;
+          $('inpV0x').classList.add('state-correct');
+        } else {
+          $('inpV0x').classList.add('state-wrong');
+        }
+
+        if (approxEqual(userVy, expVy, 0.25)) {
+          pts += 1.5;
+          $('inpV0y').classList.add('state-correct');
+        } else {
+          $('inpV0y').classList.add('state-wrong');
+        }
+
+        scores.act3 = pts;
+        updateGlobalScore();
+
+        $('fb-act3').textContent = pts === 3
+          ? 'Exact ! Les deux composantes sont correctes (3 / 3 pts).'
+          : `Résultat : ${fmtPts(pts)} / 3 pts. Vérifiez vos calculs (mode degrés).`;
+        $('fb-act3').className = pts === 3 ? 'text-sm font-semibold text-emerald-700 dark:text-emerald-300' : 'text-sm font-semibold text-primary dark:text-blue-300';
+
+        const thetaDisp = c.theta < 0 ? `(−${Math.abs(c.theta)}°)` : `${c.theta}°`;
+        const solEl = $('sol-act3');
+        solEl.classList.remove('hidden');
+        solEl.innerHTML = `
+          <strong>Corrigé détaillé :</strong><br />
+          • <span class="math">v</span><sub>0<span class="math">x</span></sub> = <span class="math">v</span><sub>0</sub> cos <span class="math">θ</span><sub>0</sub> = ${c.v0} × cos ${thetaDisp} ≈ <strong>${fmtFR(expVx, 1)} m/s</strong><br />
+          • <span class="math">v</span><sub>0<span class="math">y</span></sub> = <span class="math">v</span><sub>0</sub> sin <span class="math">θ</span><sub>0</sub> = ${c.v0} × sin ${thetaDisp} ≈ <strong>${fmtFR(expVy, 1)} m/s</strong>
+        `;
+      }
+
+      /* ---------- ACTIVITÉ 4 : 2e LOI DE NEWTON & PROJECTIONS ---------- */
+      const dynChoices = { step1: '', step2: '' };
+
+      function initDynButtons() {
+        document.querySelectorAll('.dyn-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const group = btn.dataset.dyn;
+            dynChoices[group] = btn.dataset.val;
+            document.querySelectorAll(`.dyn-btn[data-dyn="${group}"]`).forEach((b) => {
+              b.classList.remove('bg-primary', 'dark:bg-accent', 'text-white', 'border-primary', 'dark:border-accent');
+              b.classList.add('bg-softbg', 'dark:bg-slate-800', 'text-slate-800', 'dark:text-slate-100', 'border-slate-300', 'dark:border-slate-600');
+            });
+            btn.classList.remove('bg-softbg', 'dark:bg-slate-800', 'text-slate-800', 'dark:text-slate-100', 'border-slate-300', 'dark:border-slate-600');
+            btn.classList.add('bg-primary', 'dark:bg-accent', 'text-white', 'border-primary', 'dark:border-accent');
+          });
+        });
+      }
+
+      function checkAct4() {
+        let pts = 0;
+
+        // Étape A : boutons vectoriels
+        const stepChecks = [
+          { key: 'step1', boxId: 'dyn_step1_box', expected: 'P_ma', pts: 0.5 },
+          { key: 'step2', boxId: 'dyn_step2_box', expected: 'a_g', pts: 0.5 }
+        ];
+        stepChecks.forEach((item) => {
+          const box = $(item.boxId);
+          box.classList.remove('state-correct', 'state-wrong');
+          if (dynChoices[item.key] === item.expected) {
+            pts += item.pts;
+            box.classList.add('state-correct');
+          } else {
+            box.classList.add('state-wrong');
+          }
+        });
+
+        // Étape B : projections
+        const checks = [
+          { id: 'proj_ax', val: '0', pts: 0.75 },
+          { id: 'nat_x', val: 'MRU', pts: 0.75 },
+          { id: 'proj_ay', val: '-g', pts: 0.75 },
+          { id: 'nat_y', val: 'MRUV', pts: 0.75 }
+        ];
+        checks.forEach((item) => {
+          const el = $(item.id);
+          el.classList.remove('state-correct', 'state-wrong');
+          if (el.value === item.val) {
+            pts += item.pts;
+            el.classList.add('state-correct');
+          } else {
+            el.classList.add('state-wrong');
+          }
+        });
+        scores.act4 = pts;
+        updateGlobalScore();
+        $('fb-act4').textContent = pts === 4
+          ? 'Parfait ! L’étude dynamique et les projections sont maîtrisées (4 / 4 pts).'
+          : `Score : ${fmtPts(pts)} / 4 pts. Revoyez les éléments en rouge.`;
+        $('fb-act4').className = pts === 4 ? 'text-sm font-semibold text-emerald-700 dark:text-emerald-300' : 'text-sm font-semibold text-primary dark:text-blue-300';
+      }
+
+      /* ---------- ACTIVITÉ 5 : PRIMITIVES & DÉFI ÉQUATIONS HORAIRES ---------- */
+      function checkAct5() {
+        let pts = 0;
+
+        // 5.1 & 5.2 : sélecteurs
+        const selChecks = [
+          { id: 'prim_op', val: 'prim', pts: 1.0 },
+          { id: 'eq_sel_vx', val: 'v0cos', pts: 0.5 },
+          { id: 'eq_sel_x', val: 'x_good', pts: 0.5 },
+          { id: 'eq_sel_vy', val: 'vy_good', pts: 0.5 },
+          { id: 'eq_sel_y', val: 'y_good', pts: 0.5 }
+        ];
+        selChecks.forEach((item) => {
+          const el = $(item.id);
+          el.classList.remove('state-correct', 'state-wrong');
+          if (el.value === item.val) {
+            pts += item.pts;
+            el.classList.add('state-correct');
+          } else {
+            el.classList.add('state-wrong');
+          }
+        });
+
+        // 5.3 : Défi numérique à t = 1,0 s (v0=20, theta=30°, x0=0, y0=2, g=10)
+        const numChecks = [
+          { id: 'defi_vx', exp: 20 * Math.cos(Math.PI / 6), tol: 0.25, pts: 0.75 },
+          { id: 'defi_vy', exp: 0, tol: 0.15, pts: 0.75 },
+          { id: 'defi_x', exp: 20 * Math.cos(Math.PI / 6), tol: 0.25, pts: 0.75 },
+          { id: 'defi_y', exp: 7, tol: 0.15, pts: 0.75 }
+        ];
+        numChecks.forEach((item) => {
+          const el = $(item.id);
+          el.classList.remove('state-correct', 'state-wrong');
+          const val = parseFR(el.value);
+          if (approxEqual(val, item.exp, item.tol)) {
+            pts += item.pts;
+            el.classList.add('state-correct');
+          } else {
+            el.classList.add('state-wrong');
+          }
+        });
+
+        scores.act5 = pts;
+        updateGlobalScore();
+        $('fb-act5').textContent = pts === 6
+          ? 'Excellent ! Toutes les équations horaires et applications sont exactes (6 / 6 pts).'
+          : `Score : ${fmtPts(pts)} / 6 pts.`;
+        $('fb-act5').className = pts === 6 ? 'text-sm font-semibold text-emerald-700 dark:text-emerald-300' : 'text-sm font-semibold text-primary dark:text-blue-300';
+
+        const sol = $('sol-act5');
+        sol.classList.remove('hidden');
+        sol.innerHTML = `
+          <strong>Corrigé du Défi 5.3 (à <span class="math">t</span> = 1,0 s) :</strong><br />
+          • <span class="math">v<sub>x</sub></span>(1) = <span class="math">v</span><sub>0<span class="math">x</span></sub> = 20 cos 30° ≈ <strong>17,3 m/s</strong> (constante : MRU)<br />
+          • <span class="math">v<sub>y</sub></span>(1) = −10 × 1 + 10 = <strong>0 m/s</strong> (le projectile atteint le sommet de sa trajectoire !)<br />
+          • <span class="math">x</span>(1) = 0 + 17,3 × 1 ≈ <strong>17,3 m</strong><br />
+          • <span class="math">y</span>(1) = −5 × 1² + 10 × 1 + 2 = <strong>7 m</strong>
+        `;
+      }
+
+      /* ---------- SIMULATEUR INTERACTIF (CANVAS HTML5) ---------- */
+      const canvas = $('simCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const sim = {
+        v0: 20,
+        theta: 30,
+        y0: 0,
+        t: 0,
+        tMax: 2.0,
+        playing: false,
+        lastFrame: null,
+        rafId: null
+      };
+
+      function computeFlightTime(v0, thetaDeg, y0) {
+        const rad = (thetaDeg * Math.PI) / 180;
+        const v0y = Math.abs(v0 * Math.sin(rad)) < 1e-6 ? 0 : v0 * Math.sin(rad);
+        const disc = Math.max(0, v0y * v0y + 2 * G * y0);
+        const tf = (v0y + Math.sqrt(disc)) / G;
+        return tf < 0.05 ? 1.0 : tf;
+      }
+
+      function syncSimUI() {
+        sim.tMax = computeFlightTime(sim.v0, sim.theta, sim.y0);
+        if (sim.t > sim.tMax) sim.t = sim.tMax;
+
+        $('sliderV0').value = String(sim.v0);
+        $('sliderTheta').value = String(sim.theta);
+        $('sliderY0').value = String(sim.y0);
+        $('sliderT').max = sim.tMax.toFixed(2);
+        $('sliderT').value = sim.t.toFixed(2);
+
+        $('valV0').textContent = `${sim.v0} m/s`;
+        $('valTheta').textContent = `${sim.theta < 0 ? '−' + Math.abs(sim.theta) : sim.theta}°`;
+        $('valY0').textContent = `${sim.y0} m`;
+        $('valT').textContent = `${fmtFR(sim.t, 2)} s`;
+
+        const rad = (sim.theta * Math.PI) / 180;
+        const v0x = Math.abs(sim.v0 * Math.cos(rad)) < 1e-6 ? 0 : sim.v0 * Math.cos(rad);
+        const v0y = Math.abs(sim.v0 * Math.sin(rad)) < 1e-6 ? 0 : sim.v0 * Math.sin(rad);
+
+        // Mise à jour des 4 équations horaires
+        $('eqVx').textContent = `vₓ(t) = ${fmtFR(v0x, 1)} m/s`;
+
+        if (Math.abs(v0y) < 1e-6) {
+          $('eqVy').textContent = `vᵧ(t) = −10·t`;
+        } else if (v0y > 0) {
+          $('eqVy').textContent = `vᵧ(t) = ${fmtFR(v0y, 1)} − 10·t`;
+        } else {
+          $('eqVy').textContent = `vᵧ(t) = −${fmtFR(Math.abs(v0y), 1)} − 10·t`;
+        }
+
+        $('eqX').textContent = Math.abs(v0x) < 1e-6 ? `x(t) = 0` : `x(t) = ${fmtFR(v0x, 1)}·t`;
+
+        const yParts = [];
+        if (sim.y0 > 0) yParts.push(`${sim.y0}`);
+        if (v0y > 1e-6) yParts.push((yParts.length ? '+ ' : '') + `${fmtFR(v0y, 1)}·t`);
+        else if (v0y < -1e-6) yParts.push((yParts.length ? '− ' : '−') + `${fmtFR(Math.abs(v0y), 1)}·t`);
+        yParts.push((yParts.length ? '− ' : '−') + `5·t²`);
+        $('eqY').textContent = `y(t) = ${yParts.join(' ')}`;
+
+        // Lecture directe à l'instant t
+        const curX = v0x * sim.t;
+        const curY = Math.max(0, sim.y0 + v0y * sim.t - 0.5 * G * sim.t * sim.t);
+        const curVx = v0x;
+        const curVy = v0y - G * sim.t;
+
+        $('readPos').textContent = `x = ${fmtFR(curX, 1)} m ; y = ${fmtFR(curY, 1)} m`;
+        $('readVel').textContent = `vₓ = ${fmtFR(curVx, 1)} ; vᵧ = ${fmtFR(curVy, 1)}`;
+
+        resizeAndDrawCanvas();
+      }
+
+      function stopSim() {
+        sim.playing = false;
+        sim.lastFrame = null;
+        if (sim.rafId) cancelAnimationFrame(sim.rafId);
+        sim.rafId = null;
+        $('btnSimPlay').textContent = '▶ Lancer';
+      }
+
+      function stepSim(timestamp) {
+        if (!sim.playing) return;
+        if (sim.lastFrame === null) sim.lastFrame = timestamp;
+        const dt = Math.min(0.05, (timestamp - sim.lastFrame) / 1000);
+        sim.lastFrame = timestamp;
+
+        sim.t += dt * 0.75; // ralenti léger pour bien observer les vecteurs
+        if (sim.t >= sim.tMax) {
+          sim.t = sim.tMax;
+          syncSimUI();
+          stopSim();
+          return;
+        }
+        syncSimUI();
+        sim.rafId = requestAnimationFrame(stepSim);
+      }
+
+      function toggleSimPlay() {
+        if (sim.playing) {
+          stopSim();
+        } else {
+          if (sim.t >= sim.tMax - 0.01) sim.t = 0;
+          sim.playing = true;
+          sim.lastFrame = null;
+          $('btnSimPlay').textContent = '⏸ Pause';
+          sim.rafId = requestAnimationFrame(stepSim);
+        }
+      }
+
+      function applyPreset(name) {
+        stopSim();
+        if (name === 'app8') {
+          sim.v0 = 20; sim.theta = 30; sim.y0 = 0; sim.t = 0;
+        } else if (name === 'horiz') {
+          sim.v0 = 15; sim.theta = 0; sim.y0 = 10; sim.t = 0;
+        } else if (name === 'vertUp') {
+          sim.v0 = 15; sim.theta = 90; sim.y0 = 0; sim.t = 0;
+        } else if (name === 'vertDown') {
+          sim.v0 = 10; sim.theta = -90; sim.y0 = 15; sim.t = 0;
+        } else if (name === 'defi') {
+          sim.v0 = 20; sim.theta = 30; sim.y0 = 2; sim.t = 1.0;
+        }
+        syncSimUI();
+      }
+
+      /* ---------- DESSIN PROPRE DES ÉTIQUETTES VECTORIELLES SUR CANVAS ---------- */
+      function drawVecSymbol(x, y, letter, color) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.strokeStyle = color;
+        ctx.font = 'bold italic 13px Georgia, serif';
+        ctx.fillText(letter, x, y);
+        const w = Math.max(8, ctx.measureText(letter).width);
+        const ay = y - 10.5;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(x - 0.5, ay);
+        ctx.lineTo(x + w + 1.5, ay);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x + w + 2, ay);
+        ctx.lineTo(x + w - 2.2, ay - 2.4);
+        ctx.lineTo(x + w - 2.2, ay + 2.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        return w + 3;
+      }
+
+      function drawSubLabel(x, y, base, sub, color) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.font = 'bold italic 12px Georgia, serif';
+        ctx.fillText(base, x, y);
+        const bw = ctx.measureText(base).width;
+        ctx.font = 'bold italic 9.5px Georgia, serif';
+        ctx.fillText(sub, x + bw + 0.5, y + 3);
+        ctx.restore();
+      }
+
+      function drawArrow(x1, y1, x2, y2, color, width = 2.4, label = '', lx = 6, ly = -6) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 3) return;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        const angle = Math.atan2(dy, dx);
+        const head = 8;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+
+        if (label) {
+          ctx.font = 'bold 12px Inter, sans-serif';
+          ctx.fillText(label, x2 + lx, y2 + ly);
+        }
+        ctx.restore();
+      }
+
+      function resizeAndDrawCanvas() {
+        const wrapper = $('canvasWrapper');
+        if (!wrapper) return;
+        const rect = wrapper.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawSim(rect.width, rect.height);
+      }
+
+      function drawSim(w, h) {
+        const dark = isDarkMode();
+        const palette = dark ? {
+          bg: '#020617',
+          grid: '#1E293B',
+          tick: '#94A3B8',
+          axis: '#E2E8F0',
+          traj: '#3B82F6',
+          strobe: '#60A5FA',
+          projX: '#34D399',
+          projY: '#FBBF24',
+          guide: 'rgba(148,163,184,0.4)',
+          vecV: '#60A5FA',
+          vecComp: '#34D399',
+          vecA: '#F87171',
+          m0: '#94A3B8',
+          ball: '#F8FAFC',
+          ballStroke: '#0F172A'
+        } : {
+          bg: '#FFFFFF',
+          grid: '#E2E8F0',
+          tick: '#64748B',
+          axis: '#1B365D',
+          traj: '#93C5FD',
+          strobe: '#2B6CB0',
+          projX: '#15803D',
+          projY: '#D97706',
+          guide: 'rgba(100,116,139,0.45)',
+          vecV: '#1D4ED8',
+          vecComp: '#15803D',
+          vecA: '#B91C1C',
+          m0: '#64748B',
+          ball: '#1B365D',
+          ballStroke: '#FFFFFF'
+        };
+
+        ctx.fillStyle = palette.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const padL = 46, padR = 26, padT = 26, padB = 36;
+        const plotW = Math.max(60, w - padL - padR);
+        const plotH = Math.max(60, h - padT - padB);
+
+        const rad = (sim.theta * Math.PI) / 180;
+        const v0x = Math.abs(sim.v0 * Math.cos(rad)) < 1e-6 ? 0 : sim.v0 * Math.cos(rad);
+        const v0y = Math.abs(sim.v0 * Math.sin(rad)) < 1e-6 ? 0 : sim.v0 * Math.sin(rad);
+
+        // Bornes dynamiques propres pour garder toute la trajectoire visible
+        const xEnd = v0x * sim.tMax;
+        const tApex = v0y > 0 ? v0y / G : 0;
+        const yApex = sim.y0 + v0y * tApex - 0.5 * G * tApex * tApex;
+
+        const maxX = Math.max(25, Math.ceil((xEnd * 1.15) / 5) * 5);
+        const maxY = Math.max(16, Math.ceil((Math.max(yApex, sim.y0) * 1.25) / 5) * 5);
+
+        const toPxX = (x) => padL + (x / maxX) * plotW;
+        const toPxY = (y) => padT + plotH - (y / maxY) * plotH;
+
+        // Grille légère
+        ctx.strokeStyle = palette.grid;
+        ctx.lineWidth = 1;
+        const stepX = maxX <= 40 ? 5 : 10;
+        const stepY = maxY <= 25 ? 5 : 10;
+
+        ctx.font = '11px Inter, sans-serif';
+        ctx.fillStyle = palette.tick;
+        for (let gx = 0; gx <= maxX; gx += stepX) {
+          const px = toPxX(gx);
+          ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, padT + plotH); ctx.stroke();
+          ctx.fillText(String(gx), px - 6, padT + plotH + 16);
+        }
+        for (let gy = 0; gy <= maxY; gy += stepY) {
+          const py = toPxY(gy);
+          ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + plotW, py); ctx.stroke();
+          ctx.fillText(String(gy), padL - 26, py + 4);
+        }
+
+        // Axes (Ox, Oy)
+        drawArrow(padL, toPxY(0), padL + plotW + 12, toPxY(0), palette.axis, 2, 'x (m)', -26, 22);
+        drawArrow(padL, toPxY(0), padL, padT - 12, palette.axis, 2, 'y (m)', 8, 8);
+
+        // Trajectoire complète en pointillés
+        ctx.save();
+        ctx.strokeStyle = palette.traj;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        const steps = 80;
+        for (let i = 0; i <= steps; i++) {
+          const ti = (sim.tMax * i) / steps;
+          const xi = v0x * ti;
+          const yi = Math.max(0, sim.y0 + v0y * ti - 0.5 * G * ti * ti);
+          const px = toPxX(xi), py = toPxY(yi);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Points stroboscopiques + projections sur Ox et Oy (si activé)
+        if ($('chkProj').checked) {
+          const dtStrobe = sim.tMax / 8;
+          for (let i = 0; i <= 8; i++) {
+            const ti = i * dtStrobe;
+            if (ti > sim.t + 1e-4) break;
+            const xi = v0x * ti;
+            const yi = Math.max(0, sim.y0 + v0y * ti - 0.5 * G * ti * ti);
+            const px = toPxX(xi), py = toPxY(yi);
+            ctx.fillStyle = palette.strobe;
+            ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = palette.projX;
+            ctx.beginPath(); ctx.arc(px, toPxY(0), 3.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = palette.projY;
+            ctx.beginPath(); ctx.arc(padL, py, 3.2, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        // Position actuelle M(t)
+        const curX = v0x * sim.t;
+        const curY = Math.max(0, sim.y0 + v0y * sim.t - 0.5 * G * sim.t * sim.t);
+        const curVx = v0x;
+        const curVy = v0y - G * sim.t;
+
+        const mx = toPxX(curX);
+        const my = toPxY(curY);
+
+        // Lignes de projection courantes
+        if ($('chkProj').checked) {
+          ctx.save();
+          ctx.strokeStyle = palette.guide;
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(mx, toPxY(0)); ctx.lineTo(mx, my); ctx.lineTo(padL, my);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Vecteurs vitesse & accélération avec étiquettes vectorielles tracées proprement
+        if ($('chkVectors').checked) {
+          const vScale = Math.min(plotW, plotH) / 95;
+          const vxEndX = mx + curVx * vScale;
+          const vyEndY = my - curVy * vScale;
+
+          drawArrow(mx, my, vxEndX, my, palette.vecComp, 1.9);
+          if (Math.abs(curVx) > 1) drawSubLabel(vxEndX + 4, my - 4, 'v', 'x', palette.vecComp);
+
+          drawArrow(mx, my, mx, vyEndY, palette.vecComp, 1.9);
+          if (Math.abs(curVy) > 1) drawSubLabel(mx + 6, vyEndY + 4, 'v', 'y', palette.vecComp);
+
+          // Vecteur vitesse résultant v⃗
+          drawArrow(mx, my, vxEndX, vyEndY, palette.vecV, 2.8);
+          if (Math.hypot(curVx, curVy) > 1) {
+            drawVecSymbol(vxEndX + 6, vyEndY - 5, 'v', palette.vecV);
+          }
+
+          // Vecteur accélération a⃗ = g⃗ (constant, vers le bas)
+          drawArrow(mx, my, mx, my + 38, palette.vecA, 2.5);
+          const axLbl = mx + 7;
+          const ayLbl = my + 41;
+          const aw = drawVecSymbol(axLbl, ayLbl, 'a', palette.vecA);
+          ctx.save();
+          ctx.fillStyle = palette.vecA;
+          ctx.font = 'bold 12px Inter, sans-serif';
+          ctx.fillText('=', axLbl + aw + 2, ayLbl);
+          ctx.restore();
+          drawVecSymbol(axLbl + aw + 13, ayLbl, 'g', palette.vecA);
+        }
+
+        // Point M0 et projectile M(t)
+        ctx.fillStyle = palette.m0;
+        ctx.beginPath(); ctx.arc(toPxX(0), toPxY(sim.y0), 4, 0, Math.PI * 2); ctx.fill();
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillStyle = palette.axis;
+        ctx.fillText('M₀', toPxX(0) + 6, toPxY(sim.y0) - 6);
+
+        ctx.fillStyle = palette.ball;
+        ctx.beginPath(); ctx.arc(mx, my, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = palette.ballStroke;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+
+      /* ---------- COPIE DU BILAN (COMPATIBLE IFRAME) ---------- */
+      function copySummary() {
+        const name = ($('studentName').value || '').trim() || 'Non renseigné';
+        const total = scores.act1 + scores.act2 + scores.act3 + scores.act4 + scores.act5;
+        const summary = [
+          '=== BILAN — FICHE INTERACTIVE S2S (CHAPITRE 8, PARTIE III : PROJECTILES) ===',
+          `Élève : ${name}`,
+          `Score total : ${fmtPts(total)} / 20 points`,
+          `- Activité 1 (Cadre de l'étude) : ${fmtPts(scores.act1)} / 3`,
+          `- Activité 2 (Cas particuliers) : ${fmtPts(scores.act2)} / 4`,
+          `- Activité 3 (Application 8)    : ${fmtPts(scores.act3)} / 3`,
+          `- Activité 4 (2e loi de Newton) : ${fmtPts(scores.act4)} / 4`,
+          `- Activité 5 (Équations horaires) : ${fmtPts(scores.act5)} / 6`
+        ].join('\n');
+
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = summary;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(ok ? 'Bilan copié dans le presse-papiers !' : 'Impossible de copier automatiquement.');
+        } catch (err) {
+          showToast('Copie non disponible sur ce navigateur.');
+        }
+      }
+
+      /* ---------- RÉINITIALISATION COMPLÈTE ---------- */
+      function resetAll() {
+        Object.keys(act1Choices).forEach((k) => delete act1Choices[k]);
+        renderAct1();
+        $('fb-act1').textContent = '';
+
+        Object.keys(act2Answers).forEach((id) => {
+          $(id).value = '';
+          $(id).classList.remove('state-correct', 'state-wrong');
+        });
+        $('fb-act2').textContent = '';
+
+        loadApp8Case(0);
+        $('hint-act3').classList.add('hidden');
+
+        dynChoices.step1 = '';
+        dynChoices.step2 = '';
+        ['dyn_step1_box', 'dyn_step2_box'].forEach((id) => $(id).classList.remove('state-correct', 'state-wrong'));
+        document.querySelectorAll('.dyn-btn').forEach((b) => {
+          b.classList.remove('bg-primary', 'dark:bg-accent', 'text-white', 'border-primary', 'dark:border-accent');
+          b.classList.add('bg-softbg', 'dark:bg-slate-800', 'text-slate-800', 'dark:text-slate-100', 'border-slate-300', 'dark:border-slate-600');
+        });
+        ['proj_ax', 'nat_x', 'proj_ay', 'nat_y'].forEach((id) => {
+          $(id).value = '';
+          $(id).classList.remove('state-correct', 'state-wrong');
+        });
+        $('fb-act4').textContent = '';
+
+        ['prim_op', 'eq_sel_vx', 'eq_sel_x', 'eq_sel_vy', 'eq_sel_y', 'defi_vx', 'defi_vy', 'defi_x', 'defi_y'].forEach((id) => {
+          $(id).value = '';
+          $(id).classList.remove('state-correct', 'state-wrong');
+        });
+        $('fb-act5').textContent = '';
+        $('sol-act5').classList.add('hidden');
+
+        scores.act1 = 0; scores.act2 = 0; scores.act3 = 0; scores.act4 = 0; scores.act5 = 0;
+        updateGlobalScore();
+        applyPreset('app8');
+        $('resetConfirmBar').classList.add('hidden');
+        showToast('Toutes les réponses ont été réinitialisées.');
+      }
+
+      /* ---------- INITIALISATION & ÉCOUTEURS ---------- */
+      window.addEventListener('load', () => {
+        try {
+          let startDark = false;
+          try {
+            const saved = localStorage.getItem('s2s_ch8_theme');
+            if (saved === 'dark') startDark = true;
+            else if (saved === 'light') startDark = false;
+            else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) startDark = true;
+          } catch (e) {}
+
+          renderAct1();
+          initDynButtons();
+          updateGlobalScore();
+          syncSimUI();
+          applyTheme(startDark, false);
+
+          // Bascule thème Clair / Sombre
+          $('btnThemeToggle').addEventListener('click', () => applyTheme(!isDarkMode(), true));
+
+          // Vérification des activités
+          $('btnCheckAct1').addEventListener('click', checkAct1);
+          $('btnCheckAct2').addEventListener('click', checkAct2);
+          $('btnCheckAct3').addEventListener('click', checkAct3);
+          $('btnCheckAct4').addEventListener('click', checkAct4);
+          $('btnCheckAct5').addEventListener('click', checkAct5);
+          $('btnCheckAll').addEventListener('click', () => {
+            checkAct1();
+            checkAct2();
+            checkAct3();
+            checkAct4();
+            checkAct5();
+            showToast('Toutes les activités ont été vérifiées !');
+          });
+
+          // Application 8 : indice & cas d'entraînement
+          $('btnHintAct3').addEventListener('click', () => {
+            $('hint-act3').classList.toggle('hidden');
+          });
+          $('btnApp8Random').addEventListener('click', () => {
+            const nextIdx = (currentApp8Idx + 1) % app8Cases.length;
+            loadApp8Case(nextIdx === 0 ? 1 : nextIdx);
+          });
+          $('btnApp8Default').addEventListener('click', () => loadApp8Case(0));
+
+          // Simulateur : contrôles
+          $('btnSimPlay').addEventListener('click', toggleSimPlay);
+          $('btnSimReset').addEventListener('click', () => {
+            stopSim();
+            sim.t = 0;
+            syncSimUI();
+          });
+          $('sliderV0').addEventListener('input', (e) => {
+            stopSim();
+            sim.v0 = Number(e.target.value);
+            sim.t = 0;
+            syncSimUI();
+          });
+          $('sliderTheta').addEventListener('input', (e) => {
+            stopSim();
+            sim.theta = Number(e.target.value);
+            sim.t = 0;
+            syncSimUI();
+          });
+          $('sliderY0').addEventListener('input', (e) => {
+            stopSim();
+            sim.y0 = Number(e.target.value);
+            sim.t = 0;
+            syncSimUI();
+          });
+          $('sliderT').addEventListener('input', (e) => {
+            stopSim();
+            sim.t = Number(e.target.value);
+            syncSimUI();
+          });
+          $('chkVectors').addEventListener('change', resizeAndDrawCanvas);
+          $('chkProj').addEventListener('change', resizeAndDrawCanvas);
+
+          document.querySelectorAll('.preset-btn').forEach((btn) => {
+            btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+          });
+
+          $('btnLoadDefiSim').addEventListener('click', () => {
+            applyPreset('defi');
+            $('lab').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            showToast('Cas du Défi chargé à t = 1,0 s dans le simulateur.');
+          });
+
+          // Réinitialisation sans confirm()
+          $('btnResetAsk').addEventListener('click', () => {
+            $('resetConfirmBar').classList.toggle('hidden');
+          });
+          $('btnResetNo').addEventListener('click', () => {
+            $('resetConfirmBar').classList.add('hidden');
+          });
+          $('btnResetYes').addEventListener('click', resetAll);
+
+          // Export & Impression
+          $('btnCopySummary').addEventListener('click', copySummary);
+          $('btnPrint').addEventListener('click', () => window.print());
+
+          window.addEventListener('resize', resizeAndDrawCanvas);
+        } catch (err) {
+          console.error('Erreur lors de l’initialisation de la fiche interactive :', err);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
