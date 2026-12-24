@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Ressource introuvable — Physique S2S</title>
+<h1>Ressource introuvable</h1>
+<p>Retrouvez vos documents sur le site de physique S2S.</p>
+<nav>
+  <a href="/Physique-S2S-2027/">Accueil</a> ·
+  <a href="/Physique-S2S-2027/Chapitre%2007%3A%20Cin%C3%A9matique%20%C3%A0%202D/">Chapitre 07</a> ·
+  <a href="/Physique-S2S-2027/Chapitre%2008%3A%202%C3%A8me%20loi%20de%20Newton%20%26%20ses%20applications/">Chapitre 08</a>
+</nav>
+<script>
+(() => {
+  const root = "/Physique-S2S-2027/";
+  if (!location.pathname.startsWith(root)) return;
+  let parts;
+  try {
+    parts = location.pathname.slice(root.length).split("/").map(decodeURIComponent);
+  } catch { return; }
+  if (parts.length !== 3 || parts.some(p => p.includes("/"))) return;
+  const [chapter, folder, file] = parts;
+  // Only paths published just before the December 23 rename.
+  const moved = new Map([
+    ["Chapitre 7: Cinématique à 2D", new Set([
+      "01-Cours/Dérivée_Cours_Règles_1_à_7.pdf",
+      "01-Cours/Resumé_Ch7_Cinématique P1.pdf",
+      "02-Exercices/2027_Ch7_Exercices_Intro_Base_de_Frenet.pdf",
+      "02-Exercices/2027_Fiche Base de Frenet & Angulaire.pdf",
+      "02-Exercices/2027_Revision1_Ch7_S2S_Exercice10_v2.pdf",
+      "02-Exercices/Ch7 App01 + Sol.pdf",
+      "02-Exercices/Ch7 App02 + Sol.pdf",
+      "02-Exercices/Ch7 App03 + Sol.pdf",
+      "02-Exercices/Ch7 App04 + Sol.pdf",
+      "02-Exercices/Ch7 App05 + Sol.pdf",
+      "02-Exercices/Ch7 App07 + Sol.pdf",
+      "02-Exercices/Ch7 App08 + Sol.pdf",
+      "02-Exercices/Ch7 App09 + Sol.pdf",
+      "02-Exercices/Ch7 App10 + Sol.pdf",
+      "02-Exercices/Ch7 App11 + Sol.pdf",
+      "02-Exercices/Ch7 App12 + Sol.pdf",
+      "02-Exercices/Ch7 App13 + Sol.pdf",
+      "02-Exercices/Ch7 App14 + Sol.pdf",
+      "02-Exercices/Ch7 App15 + Sol.pdf",
+      "02-Exercices/Ch7 App16 + Sol.pdf",
+      "02-Exercices/Ch7 App17 + Sol.pdf",
+      "02-Exercices/Ch7 App18 + Sol.pdf",
+      "02-Exercices/Derivée_Exercices_Règles_1_à_7.pdf",
+      "03-Simulations/01 Vecteur_Position 2D.html",
+      "03-Simulations/02 Trajectoire 2D.html",
+      "04-Infographiques/01 Vect. Position 2D.jpg",
+      "04-Infographiques/02 Eq de la trajectoire.jpg",
+      "04-Infographiques/03 Trajectoire Eq & Forme.jpg",
+      "04-Infographiques/04 Vecteur deplacement 2D.png",
+      "04-Infographiques/05 Vecteur vitesse moyenne 2D.png",
+      "04-Infographiques/06 Vecteur Vitesse Instantanée.jpg",
+      "04-Infographiques/07 Vecteur Acceleration Instantanée.jpg",
+      "04-Infographiques/08 Nature du mvt 1D.jpg",
+      "04-Infographiques/09 Nature du mouvement 2D.jpg",
+      "04-Infographiques/10 Base de Frenet.jpg",
+      "04-Infographiques/11 Acceleration - Base de Frenet.png",
+      "04-Infographiques/12 Caractéristiques Angulaires.png",
+      "05-Solutions/2027_Corrigé_Revision1_Ch7_S2S.pdf",
+      "05-Solutions/2027_S2S_Quiz1_AnswerKey.pdf",
+      "05-Solutions/2027_Solution Ex08 - Revision 1 - Ch7.pdf",
+      "05-Solutions/2027_Solution Ex09 - Revision 1 - Ch7.pdf",
+      "05-Solutions/2027_Solution Ex10 - Revision 1 - Ch7.pdf",
+      "05-Solutions/2027_Solution Fiche Frenet & Angulaire.pdf",
+      "05-Solutions/Ch7 App19 + Sol.pdf",
+      "05-Solutions/S2S_Ch7_Corrige_Intro_Base_de_Frenet.pdf"
+    ])],
+    ["Chapitre 8: 2ème loi de Newton & ses applications", new Set([
+      "01-Cours/Chapitre 8, Partie III   Projectiles (S2S).pdf",
+      "01-Cours/S2S_Notes_Seance_12Nov2026_Premiere_Loi_de_Newton.pdf",
+      "01-Cours/S2S_Premiere_Loi_de_Newton.pdf",
+      "02-Exercices/2027_Fiche 8.1 - Ch8 S2S Dynamique.pdf",
+      "02-Exercices/Applications_Ch8_2ème Loi de Newton.pdf",
+      "02-Exercices/fiche_interactive_chapitre_8_partie_iii_projectiles_s2s.html",
+      "03-Simulations/Explorateur de projection vectorielle — v1.4.html",
+      "05-Solutions/2027_Corrigé Fiche 8.1 - Ch8 S2S Dynamique.pdf",
+      "05-Solutions/Corrigé App01 - Force Appliquée Horizontale.pdf",
+      "05-Solutions/Corrigé App02 - Force Appliquée Oblique.pdf",
+      "05-Solutions/Corrigé App03 - Lois du Mouvement de Newton.pdf",
+      "05-Solutions/Corrigé App04 - Objet Lancé Verticalement.pdf",
+      "05-Solutions/Corrigé App05 - Objet Lancé Verticalement.pdf",
+      "05-Solutions/Corrigé App06 - Descendre un Plan Incliné.pdf",
+      "05-Solutions/Corrigé App07 - Montée dun Plan Incliné.pdf",
+      "05-Solutions/Corrigé App08 - Composantes du Vecteur Vitesse Initiale.pdf",
+      "05-Solutions/Corrigé App09 - Balle de Golf.pdf",
+      "05-Solutions/Corrigé App10 - Obus d'un Feu d'Artifice.pdf",
+      "05-Solutions/Corrigé App11 - Atterrir sur une Falaise.pdf"
+    ])]
+  ]);
+  if (!moved.get(chapter)?.has(folder + "/" + file)) return;
+  const path = [chapter.replace("Chapitre ", "Chapitre 0"), folder, file];
+  location.replace(root + path.map(encodeURIComponent).join("/") + location.search + location.hash);
+})();
+</script>
+</html>
